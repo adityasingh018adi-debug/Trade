@@ -55,6 +55,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 UA = "Mozilla/5.0 (compatible; day-trader-skill/2.0; +https://github.com/Jakeschincariol/day-trader-skill)"
@@ -91,6 +92,7 @@ NYSE_EARLY_CLOSE = {  # 1:00 p.m. ET
     "2027-11-26": "day after Thanksgiving",
 }
 CALENDAR_YEARS = (2026, 2027)
+DEFAULT_FLAT_BY = "15:55"
 OPEN = datetime.time(9, 30)
 CLOSE = datetime.time(16, 0)
 EARLY = datetime.time(13, 0)
@@ -185,7 +187,7 @@ def market_status(now_utc):
     nd = d if (s and local.time() < s[0]) else d + datetime.timedelta(days=1)
     for _ in range(15):
         if session(nd):
-            st["next_open"] = "%s 09:30" % nd.isoformat()
+            st["next_open"] = "%s %02d:%02d" % (nd.isoformat(), OPEN.hour, OPEN.minute)
             break
         nd += datetime.timedelta(days=1)
     return st
@@ -197,8 +199,12 @@ def stooq_url(sym):
     return "https://stooq.com/q/l/?s=%s.us&f=sd2t2ohlcv&h&e=csv" % sym.lower().replace(".", "-")
 
 
+def yahoo_symbol(sym):
+    return sym.upper().replace(".", "-")
+
+
 def yahoo_url(sym, host=YAHOO_HOSTS[0]):
-    return "https://%s/v8/finance/chart/%s?range=1d&interval=1d" % (host, sym.upper().replace(".", "-"))
+    return "https://%s/v8/finance/chart/%s?range=1d&interval=1d" % (host, urllib.parse.quote(yahoo_symbol(sym)))
 
 
 def parse_stooq(text, sym):
@@ -321,6 +327,8 @@ def get_quotes(symbols, source="yahoo", offline=None, pause=PAUSE):
             else:
                 if i and pause:
                     _sleep(pause)
+                if source == "stooq" and MARKET == "NSE":
+                    raise AlertError("Stooq has no NSE quotes: use --source yahoo")
                 text = fetch(stooq_url(sym)) if source == "stooq" else fetch_yahoo(sym)
             quotes[sym] = parse_stooq(text, sym) if source == "stooq" else parse_yahoo(text, sym)
         except AlertError as e:
@@ -510,7 +518,7 @@ def rules_from_plan(plan, cfg_flat_by=None):
         label = plan.get("%s_label" % key)
         out.append({"id": "%s-plan-%s" % (sym.lower(), key), "symbol": sym, "type": typ, "price": float(v),
                     "note": word + (": " + label if label else "")})
-    flat = plan.get("flat_by") or cfg_flat_by or "15:55"
+    flat = plan.get("flat_by") or cfg_flat_by or DEFAULT_FLAT_BY
     if _hhmm(flat) is None:
         raise AlertError("the plan's flat_by %r is not a time like 15:55" % flat)
     out.append({"id": "%s-flat-by" % sym.lower(), "symbol": sym, "type": "time", "at": flat,
@@ -781,6 +789,27 @@ def main(argv=None):
     except AlertError as e:
         print("alerts.py: %s" % e, file=sys.stderr)
         return 1
+
+
+# ---------------------------------------------------------------- market (US or NSE)
+
+def _load_market():
+    """US (NYSE) by default. TRADER_MARKET=NSE, or "market": "NSE" in
+    trader/config.json, switches this tool to India: IST, 9:15 to 15:30, NSE
+    holidays, .NS tickers and rupees. See ../market-shared/market.py."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "market-shared", "market.py")
+    if not os.path.exists(path):
+        if os.environ.get("TRADER_MARKET", "").upper() in ("NSE", "IN", "INDIA"):
+            sys.exit("TRADER_MARKET=NSE needs market-shared/market.py next to this skill's folder")
+        return "US"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("trader_shared_market", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.apply(globals())
+
+
+MARKET = _load_market()
 
 
 if __name__ == "__main__":

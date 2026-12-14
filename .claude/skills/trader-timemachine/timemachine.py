@@ -185,9 +185,13 @@ def clock24(minutes):
 
 # ---------------------------------------------------------------- data
 
+def yahoo_symbol(sym):
+    return sym.upper().replace(".", "-")
+
+
 def chart_url(sym, host="query2"):
     return "https://%s.finance.yahoo.com/v8/finance/chart/%s?range=60d&interval=5m" % (
-        host, urllib.parse.quote(sym.upper().replace(".", "-")))
+        host, urllib.parse.quote(yahoo_symbol(sym)))
 
 
 def _sleep(seconds):
@@ -624,7 +628,7 @@ def resolve_rule(plan, entry_day):
 # ---------------------------------------------------------------- the run
 
 def _until12(mc):
-    t = mc.get("until") or "16:00"
+    t = mc.get("until") or "%02d:%02d" % divmod(CLOSE_MIN, 60)
     return clock12(int(t[:2]) * 60 + int(t[3:]))
 
 
@@ -686,7 +690,7 @@ def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=No
     result = chart_result(text, sym)
     meta, bars, dropped = parse_bars(result, now_utc)
     msym = str(meta.get("symbol") or "").upper()
-    if msym and msym != sym.replace(".", "-"):
+    if msym and msym != yahoo_symbol(sym).upper():
         raise TMError("the data is for %s but the plan is for %s" % (msym, sym))
     gran = meta.get("dataGranularity")
     if gran and gran != "5m":
@@ -950,6 +954,27 @@ def main(argv=None):
     except TMError as e:
         print("timemachine.py: %s" % e, file=sys.stderr)
         return 1
+
+
+# ---------------------------------------------------------------- market (US or NSE)
+
+def _load_market():
+    """US (NYSE) by default. TRADER_MARKET=NSE, or "market": "NSE" in
+    trader/config.json, switches this tool to India: IST, 9:15 to 15:30, NSE
+    holidays, .NS tickers and rupees. See ../market-shared/market.py."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "market-shared", "market.py")
+    if not os.path.exists(path):
+        if os.environ.get("TRADER_MARKET", "").upper() in ("NSE", "IN", "INDIA"):
+            sys.exit("TRADER_MARKET=NSE needs market-shared/market.py next to this skill's folder")
+        return "US"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("trader_shared_market", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.apply(globals())
+
+
+MARKET = _load_market()
 
 
 if __name__ == "__main__":

@@ -102,3 +102,17 @@ ticker has no news, say so rather than padding the brief.
 Education and tooling, not financial advice. This skill only reads and
 reports. Nothing places an order except `/trader-broker`, after
 `/trader-risk` passes and the user types an explicit yes for that order.
+
+## India (NSE)
+
+This pack also runs on India's NSE. Turn it on with `"market": "NSE"` in
+`trader/config.json` (or `TRADER_MARKET=NSE`; `TRADER_MARKET=US` switches back).
+Then times are India time (IST), the session is 9:15 to 15:30, NSE holidays
+apply (2026 only so far: add 2027 to `market-shared/market.py` once NSE
+publishes it), defaults are no entries before 09:30 or after 15:00 and flat by
+15:15, a bare NSE symbol like `RELIANCE` or `M&M` is read from Yahoo as
+`RELIANCE.NS`, and amounts print in rupees.
+
+In NSE mode SEC filings are skipped (they are US-only) and Yahoo headlines are
+asked for in the India region. NSE corporate announcements are not read: check
+nseindia.com for those.

@@ -390,8 +390,12 @@ def read_text(path):
         return fh.read()
 
 
+def yahoo_symbol(sym):
+    return sym.upper().replace(".", "-")
+
+
 def load_chart(sym, interval, day, offline=None):
-    ysym = sym.upper().replace(".", "-")
+    ysym = yahoo_symbol(sym)
     if offline:
         path = offline
         if os.path.isdir(offline):
@@ -729,6 +733,27 @@ def main(argv=None):
     except PlanError as e:
         print("exit.py: %s" % e, file=sys.stderr)
         return 1
+
+
+# ---------------------------------------------------------------- market (US or NSE)
+
+def _load_market():
+    """US (NYSE) by default. TRADER_MARKET=NSE, or "market": "NSE" in
+    trader/config.json, switches this tool to India: IST, 9:15 to 15:30, NSE
+    holidays, .NS tickers and rupees. See ../market-shared/market.py."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "market-shared", "market.py")
+    if not os.path.exists(path):
+        if os.environ.get("TRADER_MARKET", "").upper() in ("NSE", "IN", "INDIA"):
+            sys.exit("TRADER_MARKET=NSE needs market-shared/market.py next to this skill's folder")
+        return "US"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("trader_shared_market", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.apply(globals())
+
+
+MARKET = _load_market()
 
 
 if __name__ == "__main__":

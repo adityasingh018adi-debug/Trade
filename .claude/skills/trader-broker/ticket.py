@@ -50,6 +50,7 @@ STRING_FIELDS = ("qty", "notional", "limit_price", "stop_price", "trail_price", 
 TIF_WORDS = {"day": "good for today", "gtc": "good until canceled", "opg": "at the open",
              "cls": "at the close", "ioc": "immediate or cancel", "fok": "fill or kill"}
 YES_WORDS = ("yes", "y")
+DEFAULT_FLAT_BY = "15:55"
 BATCH_WORDS = {"all", "every", "everything", "rest", "remaining", "them", "both", "batch", "each"}
 DOUBT_WORDS = {"no", "not", "dont", "don't", "wait", "cancel", "stop", "but", "maybe", "later",
                "hold", "unless", "if"}
@@ -107,7 +108,8 @@ def parse_now(text):
 def ny_iso(now_utc):
     """naive UTC -> "2026-10-19T10:15:00-04:00" (New York wall clock with its offset)."""
     off = eastern_offset(now_utc)
-    return "%s%+03d:00" % (to_eastern(now_utc).replace(microsecond=0).isoformat(), off)
+    h, m = divmod(int(round(abs(off) * 60)), 60)
+    return "%s%s%02d:%02d" % (to_eastern(now_utc).replace(microsecond=0).isoformat(), "-" if off < 0 else "+", h, m)
 
 
 # ---------------------------------------------------------------- files
@@ -173,6 +175,51 @@ def tool_input(order):
     for k in ALPACA_FIELDS:
         if k in order and order[k] is not None:
             out[k] = _str_num(order[k]) if k in STRING_FIELDS else order[k]
+    return out
+
+
+def is_kite(cfg):
+    """Zerodha Kite: broker "zerodha" (or "kite"), or NSE mode with no broker set."""
+    b = str(cfg.get("broker") or ("zerodha" if MARKET == "NSE" else "alpaca")).lower()
+    return b in ("zerodha", "kite")
+
+
+def broker_name(cfg):
+    if is_kite(cfg):
+        return "zerodha"
+    return str(cfg.get("broker", "alpaca")).lower()
+
+
+def kite_inputs(order):
+    """The same order as calls to the Zerodha Kite connector's orders tool
+    (mode=place), in the order to send them. Kite has no bracket order for
+    intraday equity, so a bracket becomes the entry, then once it has filled,
+    an SL-M stop-loss sell. The take-profit is NOT sent as a second sell: two
+    sells that do not cancel each other could both fill and leave you short.
+    trader-alerts rings at the target instead."""
+    sym = str(order.get("symbol", "")).upper()
+    if sym.endswith(".NS"):
+        sym = sym[:-3]
+    side = str(order.get("side", "buy")).upper()
+    qty = int(float(order.get("qty") or 0))
+    typ = str(order.get("type", "market")).lower()
+    base = {"mode": "place", "exchange": "NSE", "tradingsymbol": sym, "transaction_type": side,
+            "quantity": qty, "product": "MIS", "variety": "regular", "validity": "DAY"}
+    first = dict(base)
+    if typ == "limit":
+        first.update(order_type="LIMIT", price=float(order["limit_price"]))
+    elif typ == "stop":
+        first.update(order_type="SL-M", trigger_price=float(order["stop_price"]))
+    elif typ == "stop_limit":
+        first.update(order_type="SL", price=float(order["limit_price"]), trigger_price=float(order["stop_price"]))
+    else:
+        first.update(order_type="MARKET", market_protection=-1)
+    out = [("entry" if side == "BUY" else "order", first)]
+    stop = order.get("stop_loss_stop_price")
+    if stop is not None and side == "BUY":
+        leg = dict(base, transaction_type="SELL", order_type="SL-M", trigger_price=float(stop),
+                   market_protection=-1)
+        out.append(("stop-loss, only after the entry has filled", leg))
     return out
 
 
@@ -354,7 +401,9 @@ def render(order, idx, total, cfg, risk, state, today):
     broker = str(cfg.get("broker", "alpaca")).lower()
     paper = cfg.get("paper", True)
     acct = "PAPER account" if paper else "LIVE ACCOUNT, REAL MONEY"
-    lines = ["ORDER %d of %d, %s, %s" % (idx, total, acct, "Interactive Brokers" if broker == "ibkr" else "Alpaca")]
+    broker = broker_name(cfg)
+    lines = ["ORDER %d of %d, %s, %s" % (idx, total, acct, {"ibkr": "Interactive Brokers",
+             "zerodha": "Zerodha Kite (NSE)"}.get(broker, "Alpaca"))]
     for part in plain_parts(order):
         lines.append("  " + part)
     if order.get("why"):
@@ -362,7 +411,21 @@ def render(order, idx, total, cfg, risk, state, today):
     lines.append("  " + label)
     for w in (rv or {}).get("warnings", []):
         lines.append("  note: " + w)
-    if broker == "ibkr":
+    if broker == "zerodha":
+        if paper:
+            lines.append("  Kite has no paper account: this is a dry run. Set \"paper\": false only when you")
+            lines.append("  mean to send real orders to your Zerodha account.")
+        lines.append("  Claude would call the Zerodha connector's orders tool with exactly:")
+        for what, args in kite_inputs(order):
+            lines.append("    %s:" % what)
+            for l in json.dumps(args, indent=2).splitlines():
+                lines.append("      " + l)
+        if order.get("take_profit_limit_price") is not None:
+            lines.append("  Target %s is NOT sent as an order (Kite would not cancel it against the stop):"
+                         % _p(order["take_profit_limit_price"]))
+            lines.append("  trader-alerts rings there and you sell by hand. MIS positions are squared off")
+            lines.append("  by the broker from about 15:20 IST.")
+    elif broker == "ibkr":
         lines.append("  Claude drafts this with the Interactive Brokers connector. IBKR sends it to your")
         lines.append("  IBKR account, and it only goes to the market after you approve it there.")
     else:
@@ -374,7 +437,9 @@ def render(order, idx, total, cfg, risk, state, today):
             lines.append("  that cancel each other: when one fills, the other is canceled.")
     if ready:
         lines.append("  Reply \"yes\" to place this one order, or \"no\" to skip it.")
-        if broker != "ibkr":
+        if broker == "zerodha":
+            lines.append("  Kite then asks you to approve it in its own form or sign-in page.")
+        elif broker != "ibkr":
             lines.append("  Claude's own card then asks again: Allow once places it, Deny stops it.")
     return "\n".join(lines), ready
 
@@ -384,8 +449,9 @@ def ticket_json(order, idx, cfg, risk, state, today):
     loss, stop = max_loss(order)
     return {"index": idx, "ready": ready, "status": label, "plain": plain(order),
             "fingerprint": fingerprint(order), "paper": bool(cfg.get("paper", True)),
-            "broker": cfg.get("broker", "alpaca"), "tool": "place_stock_order",
-            "tool_input": tool_input(order), "why": order.get("why", ""),
+            "broker": broker_name(cfg),
+            "tool": "orders" if is_kite(cfg) else "place_stock_order",
+            "tool_input": [a for _, a in kite_inputs(order)] if is_kite(cfg) else tool_input(order), "why": order.get("why", ""),
             "bracket": is_bracket(order), "max_loss": loss, "stop": stop}
 
 
@@ -516,7 +582,16 @@ def cmd_approve(a):
     state.setdefault("orders", []).append(rec)
     write_json(a.state, state)
     print("Recorded your yes for order %d: %s." % (a.index, plain(order)))
-    if str(cfg.get("broker", "alpaca")).lower() == "ibkr":
+    if is_kite(cfg):
+        if cfg.get("paper", True):
+            print("Paper mode: Kite has no paper account, so nothing is sent. Record the result as a dry run.")
+        else:
+            print("Now call the Zerodha connector's orders tool with, in this order:")
+            for what, args in kite_inputs(order):
+                print("%s:\n%s" % (what, json.dumps(args, indent=2)))
+            print("Kite asks for approval itself. Then: ticket.py result --index %d --status "
+                  "placed|denied|failed" % a.index)
+    elif str(cfg.get("broker", "alpaca")).lower() == "ibkr":
         print("Now draft it with the Interactive Brokers connector; approve it in your IBKR account.")
     else:
         print("Now call place_stock_order with exactly:")
@@ -602,7 +677,7 @@ def cmd_flatten(a):
                               "%s) and pass --qty if you do hold some" % (sym, a.portfolio, sym))
     plan = read_json(a.plan, "plan", required=False) or {}
     flat_by = (plan.get("flat_by") if str(plan.get("symbol", "")).upper() == sym else None) \
-        or cfg.get("flat_by") or "15:55"
+        or cfg.get("flat_by") or DEFAULT_FLAT_BY
     order = {"symbol": sym, "side": "sell", "qty": _str_num(qty), "type": "market", "time_in_force": "day",
              "why": "flat by %s New York: closes the %s day trade before the close (qty from %s)"
              % (flat_by, sym, source)}
@@ -714,6 +789,27 @@ def main(argv=None):
     except TicketError as e:
         print("ticket.py: %s" % e, file=sys.stderr)
         return 1
+
+
+# ---------------------------------------------------------------- market (US or NSE)
+
+def _load_market():
+    """US (NYSE) by default. TRADER_MARKET=NSE, or "market": "NSE" in
+    trader/config.json, switches this tool to India: IST, 9:15 to 15:30, NSE
+    holidays, .NS tickers and rupees. See ../market-shared/market.py."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "market-shared", "market.py")
+    if not os.path.exists(path):
+        if os.environ.get("TRADER_MARKET", "").upper() in ("NSE", "IN", "INDIA"):
+            sys.exit("TRADER_MARKET=NSE needs market-shared/market.py next to this skill's folder")
+        return "US"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("trader_shared_market", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.apply(globals())
+
+
+MARKET = _load_market()
 
 
 if __name__ == "__main__":

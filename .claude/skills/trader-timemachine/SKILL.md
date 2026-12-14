@@ -166,3 +166,17 @@ into the pool.
   (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
 - No options, margin, short selling or leverage unless the config allows it and the user confirms.
 - Broker keys live in environment variables or the Claude Desktop config, never in the chat.
+
+## India (NSE)
+
+This pack also runs on India's NSE. Turn it on with `"market": "NSE"` in
+`trader/config.json` (or `TRADER_MARKET=NSE`; `TRADER_MARKET=US` switches back).
+Then times are India time (IST), the session is 9:15 to 15:30, NSE holidays
+apply (2026 only so far: add 2027 to `market-shared/market.py` once NSE
+publishes it), defaults are no entries before 09:30 or after 15:00 and flat by
+15:15, a bare NSE symbol like `RELIANCE` or `M&M` is read from Yahoo as
+`RELIANCE.NS`, and amounts print in rupees.
+
+In NSE mode each replay ends at 15:15 (the flat-by time). Yahoo's NSE
+5-minute data usually lacks the 15:20 and 15:25 bars, and brokers square off
+intraday (MIS) positions from about 15:20 anyway.

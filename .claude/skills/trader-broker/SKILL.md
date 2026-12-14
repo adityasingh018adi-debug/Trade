@@ -210,3 +210,23 @@ buttons: Allow once, Deny. Allow once sends it to the paper account. The
   (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
 - No options, margin, short selling or leverage unless the config allows it and the user confirms.
 - Broker keys live in environment variables or the Claude Desktop config, never in the chat.
+
+## India (NSE)
+
+This pack also runs on India's NSE. Turn it on with `"market": "NSE"` in
+`trader/config.json` (or `TRADER_MARKET=NSE`; `TRADER_MARKET=US` switches back).
+Then times are India time (IST), the session is 9:15 to 15:30, NSE holidays
+apply (2026 only so far: add 2027 to `market-shared/market.py` once NSE
+publishes it), defaults are no entries before 09:30 or after 15:00 and flat by
+15:15, a bare NSE symbol like `RELIANCE` or `M&M` is read from Yahoo as
+`RELIANCE.NS`, and amounts print in rupees.
+
+In NSE mode the broker defaults to Zerodha (`"broker": "zerodha"`), through
+the Zerodha Kite connector's `orders` tool (mode `place`, exchange NSE, product
+MIS). Kite has no intraday bracket order, so a bracket becomes two calls: the
+entry, then, only after it has filled, an SL-M stop-loss sell. The target is
+NOT sent as a second sell (the two would not cancel each other, and both
+filling would leave the user short): trader-alerts rings at the target and
+the user sells by hand. Kite has no paper account: with `"paper": true`
+nothing is sent. Kite asks the user to approve every order itself; that is
+the third gate here, in place of the Allow once card.

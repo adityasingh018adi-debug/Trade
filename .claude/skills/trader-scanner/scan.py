@@ -69,6 +69,7 @@ Exit code 0 when the scan found something, 1 when it did not or could not run.
 """
 
 import argparse
+import csv
 import datetime
 import gzip
 import json
@@ -77,6 +78,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 UA = "Mozilla/5.0 (compatible; day-trader-skill/2.0; +https://github.com/Jakeschincariol/day-trader-skill)"
@@ -91,6 +93,9 @@ BAR_MIN = 5
 MAX_CONFIRM = 200   # stage-2 v8 charts per orb scan, most traded first
 MIN_DAILY_BARS = 30
 DEFAULT_UNIVERSE = "trader/universe.txt"
+DEFAULT_NO_ENTRIES_AFTER = "15:30"
+DEFAULT_DAILY_MIN_VOLUME = 1000000
+NSE_UNIVERSE = []  # filled by market-shared/market.py in NSE mode
 NOTE = "A scan is a list of charts that match a rule, not a list of stocks to buy."
 
 NYSE_HOLIDAYS = {
@@ -273,11 +278,11 @@ def to_yahoo(sym):
 
 def spark_path(symbols, rng, interval):
     return "/v7/finance/spark?symbols=%s&range=%s&interval=%s" % (
-        ",".join(to_yahoo(s) for s in symbols), rng, interval)
+        ",".join(urllib.parse.quote(to_yahoo(s)) for s in symbols), rng, interval)
 
 
 def chart_path(sym, rng, interval):
-    return "/v8/finance/chart/%s?range=%s&interval=%s" % (to_yahoo(sym), rng, interval)
+    return "/v8/finance/chart/%s?range=%s&interval=%s" % (urllib.parse.quote(to_yahoo(sym)), rng, interval)
 
 
 # ---------------------------------------------------------------- parsing
@@ -837,7 +842,55 @@ def money(x):
 
 # ---------------------------------------------------------------- commands
 
+def cmd_universe_nse(a):
+    """NSE mode: the Nifty 50 (built in), or --from FILE: NSE's EQUITY_L.csv
+    (SYMBOL, NAME OF COMPANY, SERIES ...; only series EQ is kept) or a text file
+    of SYMBOL or SYMBOL|Name lines."""
+    src = getattr(a, "from_file", None)
+    if src:
+        kept = []
+        with open(src, encoding="utf-8-sig", errors="replace") as fh:
+            text = fh.read()
+        lines = [l for l in text.splitlines() if l.strip()]
+        head = [c.strip().upper() for c in lines[0].split(",")] if lines else []
+        if "SYMBOL" in head:
+            i_sym = head.index("SYMBOL")
+            i_name = head.index("NAME OF COMPANY") if "NAME OF COMPANY" in head else None
+            i_ser = head.index("SERIES") if "SERIES" in head else None
+            for row in csv.reader(lines[1:]):
+                if len(row) <= i_sym or (i_ser is not None and row[i_ser].strip().upper() != "EQ"):
+                    continue
+                kept.append((row[i_sym].strip().upper(), row[i_name].strip() if i_name is not None else ""))
+        else:
+            for l in lines:
+                sym, _, name = l.partition("|")
+                kept.append((sym.strip().upper(), name.strip()))
+        label = src
+    else:
+        kept, label = list(NSE_UNIVERSE), "the built-in Nifty 50 list"
+    if not a.no_write:
+        d = os.path.dirname(a.out)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            for sym, name in kept:
+                fh.write("%s|%s\n" % (sym, name))
+    if a.json:
+        print(json.dumps({"market": "NSE", "count": len(kept), "source": label,
+                          "out": None if a.no_write else a.out}, indent=2))
+    else:
+        print("NSE universe from %s: %d symbols." % (label, len(kept)))
+        if not src:
+            print("For the whole market, download EQUITY_L.csv from nseindia.com and run "
+                  "scan.py universe --from EQUITY_L.csv")
+        if not a.no_write:
+            print("Wrote %s (one SYMBOL|Name a line; Yahoo is asked for SYMBOL.NS)." % a.out)
+    return 0 if kept else 1
+
+
 def cmd_universe(a):
+    if MARKET == "NSE":
+        return cmd_universe_nse(a)
     t0 = time.time()
     texts = {}
     for k, fname in enumerate(NASDAQ_FILES):
@@ -944,7 +997,7 @@ def cmd_orb(a):
     now = parse_now(a.now)
     at = parse_hhmm(a.at) if a.at else None
     cfg = read_config(a.config)
-    until = parse_hhmm(a.until or cfg.get("no_entries_after") or "15:30", "--until")
+    until = parse_hhmm(a.until or cfg.get("no_entries_after") or DEFAULT_NO_ENTRIES_AFTER, "--until")
     data = failed = None
     explicit_day = None
     offline_syms = None
@@ -1034,6 +1087,8 @@ def main(argv=None):
     p = sub.add_parser("universe", help="download Nasdaq Trader's lists -> trader/universe.txt")
     p.add_argument("--out", default=DEFAULT_UNIVERSE)
     p.add_argument("--offline", metavar="DIR", help="a folder with nasdaqlisted.txt and otherlisted.txt")
+    p.add_argument("--from", dest="from_file", metavar="FILE",
+                   help="NSE mode: NSE's EQUITY_L.csv or a SYMBOL|Name file (default: the Nifty 50)")
     p.add_argument("--no-write", action="store_true")
     p.add_argument("--pause", type=float, default=PAUSE)
     p.add_argument("--json", action="store_true")
@@ -1056,7 +1111,7 @@ def main(argv=None):
         p.add_argument("--json", action="store_true")
 
     p = sub.add_parser("daily", help="pre-market setups from daily closes")
-    common(p, 5.0, 1000000)
+    common(p, 5.0, DEFAULT_DAILY_MIN_VOLUME)
     p = sub.add_parser("orb", help="opening-range breakouts so far today")
     common(p, 5.0, 0)
     p.add_argument("--or-minutes", type=int, default=15)
@@ -1077,6 +1132,27 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("scan.py: stopped", file=sys.stderr)
         return 1
+
+
+# ---------------------------------------------------------------- market (US or NSE)
+
+def _load_market():
+    """US (NYSE) by default. TRADER_MARKET=NSE, or "market": "NSE" in
+    trader/config.json, switches this tool to India: IST, 9:15 to 15:30, NSE
+    holidays, .NS tickers and rupees. See ../market-shared/market.py."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "market-shared", "market.py")
+    if not os.path.exists(path):
+        if os.environ.get("TRADER_MARKET", "").upper() in ("NSE", "IN", "INDIA"):
+            sys.exit("TRADER_MARKET=NSE needs market-shared/market.py next to this skill's folder")
+        return "US"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("trader_shared_market", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.apply(globals())
+
+
+MARKET = _load_market()
 
 
 if __name__ == "__main__":

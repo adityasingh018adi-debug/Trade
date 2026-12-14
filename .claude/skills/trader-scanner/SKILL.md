@@ -201,3 +201,17 @@ never calls data real time, and never promises that a setup works.
   (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
 - No options, margin, short selling or leverage unless the config allows it and the user confirms.
 - Broker keys live in environment variables or the Claude Desktop config, never in the chat.
+
+## India (NSE)
+
+This pack also runs on India's NSE. Turn it on with `"market": "NSE"` in
+`trader/config.json` (or `TRADER_MARKET=NSE`; `TRADER_MARKET=US` switches back).
+Then times are India time (IST), the session is 9:15 to 15:30, NSE holidays
+apply (2026 only so far: add 2027 to `market-shared/market.py` once NSE
+publishes it), defaults are no entries before 09:30 or after 15:00 and flat by
+15:15, a bare NSE symbol like `RELIANCE` or `M&M` is read from Yahoo as
+`RELIANCE.NS`, and amounts print in rupees.
+
+`scan.py universe` writes the Nifty 50 in NSE mode; for the whole market,
+download NSE's `EQUITY_L.csv` and run `scan.py universe --from EQUITY_L.csv`.
+The daily scan's volume floor is 100,000 shares in NSE mode.

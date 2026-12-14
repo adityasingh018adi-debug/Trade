@@ -482,6 +482,14 @@ def main(argv=None):
     if not args.tickers and not args.cik:
         ap.print_help()
         return 2
+    nse = [t for t in args.tickers if t.upper().endswith((".NS", ".BO"))]
+    if nse or (os.environ.get("TRADER_MARKET", "").upper() in ("NSE", "IN", "INDIA") and not args.cik):
+        print("facts: SEC EDGAR only has US filers, so %s cannot be read here. For an NSE company, "
+              "read its quarterly results on nseindia.com or bseindia.com (Corporate filings, "
+              "Financial results), or paste them in the chat. A US-listed ADR (INFY, WIT, HDB, IBN) "
+              "can still be read: run with TRADER_MARKET=US." % (", ".join(nse) or "an NSE ticker"),
+              file=sys.stderr)
+        return 2
     ua = user_agent(args.user_agent, args.config)
     if not ua and not args.offline:
         print("facts: " + UA_HELP, file=sys.stderr)

@@ -121,3 +121,10 @@ so the summary read that 10-Q directly.
 Education and tooling, not financial advice. This skill only reads filings.
 Nothing places an order except `/trader-broker`, after `/trader-risk` passes
 and the user types an explicit yes for that order.
+
+## India (NSE)
+
+Not available for NSE companies: SEC EDGAR only has US filers. In NSE mode, or
+for a `.NS` / `.BO` ticker, `facts.py` says so and stops. Read results on
+nseindia.com or bseindia.com, or have the user paste them. US-listed ADRs of
+Indian companies (INFY, WIT, HDB, IBN) still work with `TRADER_MARKET=US`.

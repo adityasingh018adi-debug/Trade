@@ -1,0 +1,5 @@
+{
+  "market": "NSE",
+  "broker": "zerodha",
+  "paper": true
+}
