@@ -1,7 +1,7 @@
 {
   "market": "NSE",
   "broker": "zerodha",
-  "paper": true,
+  "paper": false,
   "budget": 10000,
   "cash_buffer_pct": 10,
   "max_position_pct": 90,
