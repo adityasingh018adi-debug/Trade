@@ -584,7 +584,13 @@ def cmd_approve(a):
     print("Recorded your yes for order %d: %s." % (a.index, plain(order)))
     if is_kite(cfg):
         if cfg.get("paper", True):
-            print("Paper mode: Kite has no paper account, so nothing is sent. Record the result as a dry run.")
+            print("Dry run (\"paper\": true): Kite has no paper account, so nothing is sent to Zerodha.")
+            print("Record a simulated fill at the live price, so the daily limits and P&L still count:")
+            print("  alerts.py quote %s   (the price to use)" % str(order.get("symbol", "")).upper())
+            print("  ticket.py result --index %d --status placed --filled-qty %s --filled-price PRICE "
+                  "--note \"dry run\"" % (a.index, order.get("qty")))
+            print("Later, record the exit the same way: ticket.py fill --symbol %s --side sell --qty %s --price P"
+                  % (str(order.get("symbol", "")).upper(), order.get("qty")))
         else:
             print("Now call the Zerodha connector's orders tool with, in this order:")
             for what, args in kite_inputs(order):
