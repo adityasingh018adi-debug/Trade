@@ -1,0 +1,147 @@
+{
+  "created_by": "trader-scanner",
+  "created_at": "2026-12-14T21:05:00Z",
+  "mode": "daily",
+  "as_of": "2026-12-10 close",
+  "universe": 52,
+  "scanned": 52,
+  "failed": 0,
+  "source": "yahoo",
+  "filters": {
+    "min_price": 5.0,
+    "min_volume": 100000
+  },
+  "note": "A scan is a list of charts that match a rule, not a list of stocks to buy.",
+  "hits": [
+    {
+      "symbol": "HEROMOTOCO.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 5502.5,
+      "close_date": "2026-12-10",
+      "rsi": 53.1,
+      "volume": 2239571
+    },
+    {
+      "symbol": "BAJFINANCE.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 1096.0,
+      "close_date": "2026-12-10",
+      "rsi": 55.4,
+      "volume": 6769025
+    },
+    {
+      "symbol": "M&M.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 3480.0,
+      "close_date": "2026-12-10",
+      "rsi": 62.5,
+      "volume": 2131399
+    },
+    {
+      "symbol": "ETERNAL.NS",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 408.0,
+      "close_date": "2026-12-10",
+      "rsi": 74.0,
+      "volume": 17268352
+    },
+    {
+      "symbol": "AXISBANK.NS",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 1467.5,
+      "close_date": "2026-12-10",
+      "rsi": 67.0,
+      "volume": 4219102
+    },
+    {
+      "symbol": "LT.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 4163.5,
+      "close_date": "2026-12-10",
+      "rsi": 58.0,
+      "volume": 1016495
+    },
+    {
+      "symbol": "INDIGO.NS",
+      "setups": [
+        "breakout_20d"
+      ],
+      "price": 5820.0,
+      "close_date": "2026-12-10",
+      "rsi": 67.9,
+      "volume": 705178
+    },
+    {
+      "symbol": "BAJAJFINSV.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 1865.0,
+      "close_date": "2026-12-10",
+      "rsi": 55.8,
+      "volume": 1605670
+    },
+    {
+      "symbol": "ASIANPAINT.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 2616.6,
+      "close_date": "2026-12-10",
+      "rsi": 60.4,
+      "volume": 887872
+    },
+    {
+      "symbol": "POWERGRID.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 265.45,
+      "close_date": "2026-12-10",
+      "rsi": 51.5,
+      "volume": 8389612
+    },
+    {
+      "symbol": "ADANIENT.NS",
+      "setups": [
+        "oversold"
+      ],
+      "price": 2475.4,
+      "close_date": "2026-12-10",
+      "rsi": 29.6,
+      "volume": 860326
+    },
+    {
+      "symbol": "HDFCLIFE.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 591.85,
+      "close_date": "2026-12-10",
+      "rsi": 57.4,
+      "volume": 3536800
+    },
+    {
+      "symbol": "TMPV.NS",
+      "setups": [
+        "reclaim_ma20"
+      ],
+      "price": 266.65,
+      "close_date": "2026-12-10",
+      "rsi": 49.3,
+      "volume": 7035190
+    }
+  ]
+}
