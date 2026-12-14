@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSE day trader</title>
+<meta name="claude:search" content="A day-trading desk for India's NSE, connected to a Zerodha Kite account. It finds the opening-range breakout on 5-minute candles, sets the stop and target, sizes the trade to a maximum loss, checks it against personal risk rules and sends it to Zerodha for approval, or records it as a dry run. It also has a watchlist with live prices, a trade journal with daily P&L, and editable rules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mute:light-dark(#545b6b,#9aa3b8);
+--zone:light-dark(#eef2ff,#121831);--line:light-dark(#d6dcef,#263052);--blue:#1240e0;--blue2:light-dark(#1240e0,#7d9bff);
+--up:light-dark(#0a7a45,#4fd18f);--down:light-dark(#c62828,#ff7a7a);--warn:light-dark(#a15c00,#ffbe5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:22px;margin-bottom:12px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+a{color:var(--blue2)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding-block:14px}
+header h1{font-size:clamp(26px,4vw,36px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.14);border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.chip b{font-weight:600}
+.chip.live{background:#ff5a4f}.chip.dry{background:#fff;color:var(--blue)}
+main .wrap{display:grid;gap:20px;padding-block:20px}
+.desk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border-radius:10px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+input,select{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px 10px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+button{background:var(--blue);color:#fff;border:0;padding:8px 16px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--blue2);border:1px solid var(--line)}
+button.go{background:var(--up);color:#fff}button.stop{background:var(--down)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#sym{width:9em;text-transform:uppercase}
+#chart{width:100%;height:300px;display:block;margin-top:14px;background:var(--bg);border-radius:8px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.fig{background:var(--bg);border-radius:8px;padding:10px 12px}
+.fig span{display:block;font-size:13px;color:var(--mute)}
+.fig b{font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:600}
+.status{margin-top:12px;font-weight:500}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.checks li{display:flex;gap:10px;align-items:baseline;font-size:15px}
+.checks i{font-style:normal;font-weight:700;font-size:12px;padding:2px 7px;border-radius:5px;flex:none}
+.ok{background:var(--up);color:#fff}.no{background:var(--down);color:#fff}.na{background:var(--line);color:var(--ink)}
+.verdict{font-family:"Space Grotesk",sans-serif;font-size:28px;font-weight:600;margin:6px 0 12px}
+.small{font-size:13px;color:var(--mute)}
+.ticket{background:var(--bg);border-radius:8px;padding:12px;margin:12px 0;font-size:15px}
+.msg{margin-top:10px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--bg)}
+.up{color:var(--up)}.down{color:var(--down)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+footer{color:var(--mute);font-size:13px;padding:20px 0 40px}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>NSE day trader</h1>
+  <div class="chips">
+    <span class="chip" id="clock">India time</span>
+    <span class="chip" id="mkt">Market</span>
+    <span class="chip" id="kite">Zerodha: connecting</span>
+    <span class="chip dry" id="mode">Dry run</span>
+  </div>
+</div></header>
+
+<main><div class="wrap">
+<section class="desk">
+  <div class="panel">
+    <h2>Opening-range breakout</h2>
+    <form class="row" id="loadForm">
+      <label>Stock (NSE)<input id="sym" list="n50" value="NTPC" autocomplete="off" required></label>
+      <label>Session<input type="date" id="day"></label>
+      <label>Stop at<select id="stopM"><option value="mid">Range midpoint</option><option value="low">Range low</option></select></label>
+      <label>Target<select id="tgtM"><option value="1">1R</option><option value="2">2R</option></select></label>
+      <button id="loadBtn">Load candles</button>
+    </form>
+    <datalist id="n50"></datalist>
+    <svg id="chart" role="img" aria-label="5-minute candles with the opening range, entry, stop and target"></svg>
+    <div class="status" id="orbStatus">Pick a stock and load its 5-minute candles from Zerodha.</div>
+    <div class="figs" id="figs"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Risk check</h2>
+    <div class="verdict" id="verdict">No plan yet</div>
+    <ul class="checks" id="checks"></ul>
+    <div class="ticket" id="ticket" hidden></div>
+    <form id="sendForm" hidden>
+      <label>Type yes to confirm this one order<input id="yes" autocomplete="off" placeholder="yes"></label>
+      <div class="row" style="margin-top:10px">
+        <button class="go" id="sendBtn" disabled>Send to Zerodha</button>
+        <button type="button" class="ghost" id="slBtn" hidden>Place stop-loss (SL-M)</button>
+        <button type="button" class="ghost" id="apprBtn" hidden>Check approval</button>
+      </div>
+    </form>
+    <div class="msg" id="sendMsg"></div>
+    <details id="rawBox" hidden><summary>Zerodha's reply</summary><pre id="raw"></pre></details>
+  </div>
+</section>
+
+<section class="grid2">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0">Watchlist</h2>
+      <button class="ghost" id="wlBtn">Refresh prices</button>
+    </div>
+    <p class="small" id="wlNote">Pre-market scan of the Nifty 50, closes through 11 Dec 2026. A setup on a chart is not a reason to buy. Tap a row to plan it.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Stock</th><th>Setup</th><th class="n">RSI</th><th class="n">Price</th><th class="n">Today</th></tr></thead><tbody id="wl"></tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0">Today's trades</h2>
+      <span class="small" id="dayRisk"></span>
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Stock</th><th class="n">Qty</th><th class="n">Entry</th><th class="n">Exit</th><th class="n">P&amp;L</th><th></th></tr></thead><tbody id="jr"></tbody></table></div>
+    <p class="small" id="jrNote">No trades recorded today.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Your rules</h2>
+  <form id="rulesForm">
+    <div class="rules">
+      <label>Budget (₹)<input type="number" id="r_budget" min="0" step="100"></label>
+      <label>Max loss a trade (₹)<input type="number" id="r_maxLoss" min="0" step="10"></label>
+      <label>Daily loss limit (₹)<input type="number" id="r_dayLoss" min="0" step="10"></label>
+      <label>Trades a day<input type="number" id="r_trades" min="1" step="1"></label>
+      <label>Cash buffer (%)<input type="number" id="r_buffer" min="0" max="90" step="1"></label>
+      <label>Min reward:risk<input type="number" id="r_rr" min="0" step="0.1"></label>
+      <label>No entries before<input type="time" id="r_from"></label>
+      <label>No entries after<input type="time" id="r_to"></label>
+      <label>Flat by<input type="time" id="r_flat"></label>
+      <label>Mode<select id="r_mode"><option value="dry">Dry run: nothing sent</option><option value="live">Live: real orders</option></select></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button>Save rules</button><span class="small" id="rulesMsg"></span></div>
+  </form>
+</section>
+
+<footer>
+  Software that does arithmetic on Zerodha's market data, not investment advice. Most people who day trade lose money. Every live order needs a PASS here, your typed yes, and your approval in Kite. Intraday (MIS) positions are squared off by Zerodha from about 3:20 PM. Kite has no bracket order: the target is not sent as an order, so sell by hand when it is reached. NSE holidays listed for 2026 only. Kite's login expires at 6:00 AM IST each day.
+</footer>
+</div></main>
+
+<script>
+{
+const N50=["ADANIENT","ADANIPORTS","APOLLOHOSP","ASIANPAINT","AXISBANK","BAJAJ-AUTO","BAJFINANCE","BAJAJFINSV","BEL","BHARTIARTL","CIPLA","COALINDIA","DRREDDY","EICHERMOT","ETERNAL","GRASIM","HCLTECH","HDFCBANK","HDFCLIFE","HINDALCO","HINDUNILVR","ICICIBANK","INDIGO","INFY","ITC","JIOFIN","JSWSTEEL","KOTAKBANK","LT","M&M","MARUTI","MAXHEALTH","NESTLEIND","NTPC","ONGC","POWERGRID","RELIANCE","SBILIFE","SBIN","SHRIRAMFIN","SUNPHARMA","TATACONSUM","TMPV","TATASTEEL","TCS","TECHM","TITAN","TRENT","ULTRACEMCO","WIPRO"];
+const SCAN={"as_of":"2026-12-11 close","hits":[{"s":"BAJFINANCE","setups":["reclaim_ma20"],"price":1096.0,"rsi":55.4},{"s":"M&M","setups":["reclaim_ma20"],"price":3480.0,"rsi":62.5},{"s":"ETERNAL","setups":["breakout_20d"],"price":408.0,"rsi":74.0},{"s":"AXISBANK","setups":["breakout_20d"],"price":1467.5,"rsi":67.0},{"s":"LT","setups":["reclaim_ma20"],"price":4163.5,"rsi":58.0},{"s":"INDIGO","setups":["breakout_20d"],"price":5820.0,"rsi":67.9},{"s":"BAJAJFINSV","setups":["reclaim_ma20"],"price":1865.0,"rsi":55.8},{"s":"ASIANPAINT","setups":["reclaim_ma20"],"price":2616.6,"rsi":60.4},{"s":"POWERGRID","setups":["reclaim_ma20"],"price":265.45,"rsi":51.5},{"s":"ADANIENT","setups":["oversold"],"price":2475.4,"rsi":29.6},{"s":"HDFCLIFE","setups":["reclaim_ma20"],"price":591.85,"rsi":57.4},{"s":"TMPV","setups":["reclaim_ma20"],"price":266.65,"rsi":49.3}]};
+const SETUP={reclaim_ma20:"Back above 20-day average",breakout_20d:"20-day closing high",bull_flag:"Bull flag",oversold:"Oversold (RSI < 30)",oversold_bounce:"Oversold bounce"};
+const HOL={"2026-01-15":1,"2026-01-26":1,"2026-03-03":1,"2026-03-26":1,"2026-03-31":1,"2026-04-03":1,"2026-04-14":1,"2026-05-01":1,"2026-05-28":1,"2026-06-26":1,"2026-09-14":1,"2026-10-02":1,"2026-10-20":1,"2026-11-10":1,"2026-11-24":1,"2026-12-25":1};
+const DEF={budget:10000,maxLoss:100,dayLoss:300,trades:3,buffer:10,rr:1,from:"09:30",to:"15:00",flat:"15:15",mode:"dry"};
+const SERVER="Zarodha Connect";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=(v,d=2)=>v==null||isNaN(v)?"–":"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const tick=(v,dir)=>{const t=Math.round(v*20);const f=dir<0?Math.floor(v*20+1e-9):dir>0?Math.ceil(v*20-1e-9):t;return f/20};
+
+let rules={...DEF},trades=[],plan=null,mcp=null,db=null,uid=null,lastOrder=null,cash=null;
+
+// ---- India time
+function ist(d=new Date()){const u=d.getTime()+d.getTimezoneOffset()*6e4+5.5*36e5;return new Date(u)}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function hm(d){return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function isSession(d){return d.getDay()>0&&d.getDay()<6&&!HOL[ymd(d)]}
+function lastSession(){let d=ist();if(!isSession(d)||hm(d)<"09:15"){do{d=new Date(d.getTime()-864e5)}while(!isSession(d))}return ymd(d)}
+function nextOpen(){let d=ist();if(isSession(d)&&hm(d)<"09:15")return "today 9:15 AM";do{d=new Date(d.getTime()+864e5)}while(!isSession(d));return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})+" 9:15 AM"}
+function marketOpen(){const d=ist(),t=hm(d);return isSession(d)&&t>="09:15"&&t<"15:30"}
+function tickClock(){const d=ist();$("clock").textContent=d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+" IST";$("mkt").textContent=marketOpen()?"NSE open":"NSE closed · opens "+nextOpen()}
+
+// ---- storage: db when available, else this browser only
+const LS="nse-day-trader-v1";
+function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return{}}}
+function lsSet(o){try{localStorage.setItem(LS,JSON.stringify({...lsGet(),...o}))}catch(e){}}
+async function saveRules(){lsSet({rules});if(db&&uid){await db.doc("data/users/"+uid+"/rules").set(rules)}}
+async function saveTrade(t){const all=lsGet().trades||[];const i=all.findIndex(x=>x.id===t.id);i<0?all.push(t):all[i]=t;lsSet({trades:all.slice(-300)});if(db&&uid){await db.doc("data/users/"+uid+"/lists/trades/"+t.id).set(t)}}
+
+function fillRules(){for(const k of Object.keys(DEF)){const el=$("r_"+k);if(el)el.value=rules[k]}const live=rules.mode==="live";$("mode").textContent=live?"LIVE: real orders":"Dry run";$("mode").className="chip "+(live?"live":"dry");$("sendBtn").textContent=live?"Send to Zerodha":"Record dry run"}
+$("rulesForm").addEventListener("submit",async e=>{e.preventDefault();const n=k=>Number($("r_"+k).value);
+  if(rules.mode!=="live"&&$("r_mode").value==="live"&&!document.getElementById("liveOk")){const m=$("rulesMsg");m.innerHTML='Live sends real orders to Zerodha. <button type="button" class="stop" id="liveOk">Yes, switch to live</button>';$("liveOk").onclick=()=>{$("rulesForm").requestSubmit()};return}
+  rules={budget:n("budget"),maxLoss:n("maxLoss"),dayLoss:n("dayLoss"),trades:n("trades"),buffer:n("buffer"),rr:n("rr"),from:$("r_from").value||DEF.from,to:$("r_to").value||DEF.to,flat:$("r_flat").value||DEF.flat,mode:$("r_mode").value};
+  fillRules();$("rulesMsg").textContent="Saving…";try{await saveRules();$("rulesMsg").textContent=db?"Saved to your account.":"Saved in this browser only."}catch(err){$("rulesMsg").textContent="Could not save: "+err.message}evaluate()});
+
+// ---- Zerodha calls
+function payload(r){let p=r&&("payload" in r)?r.payload:r;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}return p}
+async function kite(tool,input){if(!mcp)throw new Error("Zerodha is not connected to this page. Open it on claude.ai with the Zerodha connector on.");return payload(await mcp.callTool(SERVER,tool,input))}
+
+async function loadCash(){try{const m=await kite("portfolio",{mode:"margins"});cash=m&&m.equity&&m.equity.net!=null?Number(m.equity.net):null;$("kite").textContent="Zerodha: "+(cash==null?"connected":inr(cash,0)+" available")}catch(e){$("kite").textContent="Zerodha: "+(e.code==="tool_error"?"log in again in Claude":"not connected")}}
+
+// ---- watchlist
+function renderWL(q={}){$("wl").innerHTML=SCAN.hits.map(h=>{const d=q["NSE:"+h.s];const lp=d?d.last_price:null,pc=d&&d.ohlc?d.ohlc.close:null,ch=lp&&pc?(lp-pc)/pc*100:null;
+  return `<tr class="pick" tabindex="0" data-s="${esc(h.s)}"><td><b>${esc(h.s)}</b></td><td>${esc(h.setups.map(s=>SETUP[s]||s).join(", "))}</td><td class="n">${h.rsi??"–"}</td><td class="n">${inr(lp??h.price)}</td><td class="n ${ch>0?"up":ch<0?"down":""}">${ch==null?"–":(ch>0?"+":"")+ch.toFixed(2)+"%"}</td></tr>`}).join("")}
+$("wl").addEventListener("click",e=>{const r=e.target.closest("tr[data-s]");if(r){$("sym").value=r.dataset.s;$("loadForm").requestSubmit();$("sym").scrollIntoView({behavior:"smooth",block:"center"})}});
+$("wl").addEventListener("keydown",e=>{if(e.key==="Enter"){const r=e.target.closest("tr[data-s]");if(r){$("sym").value=r.dataset.s;$("loadForm").requestSubmit()}}});
+async function refreshWL(){$("wlBtn").disabled=true;try{const q=await kite("market",{mode:"ohlc",instruments:SCAN.hits.map(h=>"NSE:"+h.s)});renderWL(q.data||{});$("wlNote").textContent="Prices from Zerodha at "+hm(ist())+" IST. Setups from the pre-market scan (closes through 11 Dec 2026). A setup is not a reason to buy. Tap a row to plan it."}catch(e){$("wlNote").textContent="Live prices unavailable: "+e.message}$("wlBtn").disabled=false}
+$("wlBtn").addEventListener("click",refreshWL);
+
+// ---- opening-range breakout
+$("loadForm").addEventListener("submit",async e=>{e.preventDefault();const s=$("sym").value.trim().toUpperCase();const day=$("day").value||lastSession();
+  $("loadBtn").disabled=true;$("orbStatus").textContent="Loading "+s+" from Zerodha…";
+  try{const l=await kite("market",{mode:"ltp",instruments:["NSE:"+s]});const row=l.data&&l.data["NSE:"+s];if(!row)throw new Error(s+" is not an NSE stock Zerodha knows");
+    const h=await kite("market",{mode:"historical",instrument_token:row.instrument_token,interval:"5minute",from_date:day+" 09:15:00",to_date:day+" 15:30:00"});
+    const bars=(h.data||[]).map(b=>({t:String(b.date).slice(11,16),o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+b.volume}));
+    buildPlan(s,day,bars,+row.last_price)}catch(err){plan=null;$("orbStatus").textContent="Could not load: "+err.message;draw([]);evaluate()}
+  $("loadBtn").disabled=false});
+["stopM","tgtM"].forEach(id=>$(id).addEventListener("change",()=>{if(plan)buildPlan(plan.sym,plan.day,plan.bars,plan.ltp)}));
+
+function buildPlan(sym,day,bars,ltp){const today=day===ymd(ist());const now=hm(ist());
+  const done=bars.filter(b=>!today||addMin(b.t,5)<=now);
+  const or=done.filter(b=>b.t<"09:30");
+  plan={sym,day,bars,ltp,today,state:"",or:null,entry:null};
+  if(or.length<3){plan.state=today&&now<"09:30"?"The opening range (9:15 to 9:30) is still forming.":"No complete opening range for this session.";draw(bars);evaluate();return}
+  const H=Math.max(...or.map(b=>b.h)),L=Math.min(...or.map(b=>b.l));plan.or={H,L};
+  const trig=done.find(b=>b.t>="09:30"&&b.c>H&&addMin(b.t,5)<=rules.to);
+  if(trig){const e=trig.c,stop=tick($("stopM").value==="mid"?(H+L)/2:L,-1),risk=+(e-stop).toFixed(2),R=Number($("tgtM").value);
+    plan.entry={t:addMin(trig.t,5),e,stop,risk,target:tick(e+R*risk,1),R};
+    plan.state=`Triggered: the ${trig.t} bar closed at ${inr(e)}, above the range high ${inr(H)}.`+(today&&ltp?` Now ${inr(ltp)}: ${ltp>e*1.003?"price has moved on, a late entry is a different trade.":"close to the signal."}`:"")}
+  else{const last=done[done.length-1];plan.state=today&&now<rules.to?`Waiting: no 5-minute close above ${inr(H)} yet`+(last?` (last close ${inr(last.c)})`:"")+".":"No breakout before your entry cutoff "+rules.to+": expired."}
+  draw(bars);evaluate()}
+function addMin(t,m){let [h,mm]=t.split(":").map(Number);mm+=m;h+=Math.floor(mm/60);mm%=60;return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0")}
+
+function draw(bars){const svg=$("chart"),W=svg.clientWidth||600,Hh=300,P=8,R=58;if(!bars.length){svg.innerHTML="";return}
+  const lv=[...bars.flatMap(b=>[b.h,b.l])];if(plan&&plan.entry)lv.push(plan.entry.stop,plan.entry.target);
+  const hi=Math.max(...lv),lo=Math.min(...lv),y=v=>P+(hi-v)/(hi-lo||1)*(Hh-2*P),bw=(W-R-P)/Math.max(bars.length,75);
+  let s="";if(plan&&plan.or){s+=`<rect x="${P}" y="${y(plan.or.H)}" width="${3*bw}" height="${Math.max(1,y(plan.or.L)-y(plan.or.H))}" fill="#1240e0" opacity=".14"/>`;s+=line(y(plan.or.H),"#7d9bff","range high "+plan.or.H.toFixed(2))}
+  bars.forEach((b,i)=>{const x=P+i*bw+bw/2,up=b.c>=b.o,c=up?"var(--up)":"var(--down)";s+=`<line x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${c}"/><rect x="${x-bw*.35}" y="${y(Math.max(b.o,b.c))}" width="${bw*.7}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" fill="${c}"/>`});
+  if(plan&&plan.entry){s+=line(y(plan.entry.e),"var(--ink)","entry "+plan.entry.e.toFixed(2))+line(y(plan.entry.stop),"var(--down)","stop "+plan.entry.stop.toFixed(2))+line(y(plan.entry.target),"var(--up)","target "+plan.entry.target.toFixed(2))}
+  function line(yy,c,t){return `<line x1="${P}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-dasharray="4 3"/><text x="${W-R+4}" y="${yy+4}" font-size="11" fill="${c}">${esc(t.split(" ")[1])}</text>`}
+  svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);svg.innerHTML=s}
+new ResizeObserver(()=>{if(plan)draw(plan.bars)}).observe($("chart"));
+
+// ---- sizing and checks
+function todays(){const d=ymd(ist());return trades.filter(t=>t.date===d&&t.status!=="failed")}
+function evaluate(){const C=[];const st=$("orbStatus");st.textContent=plan?plan.sym+" · "+plan.day+" · "+plan.state:"Pick a stock and load its 5-minute candles from Zerodha.";
+  const f=$("figs");f.innerHTML="";$("ticket").hidden=true;$("sendForm").hidden=true;
+  if(!plan||!plan.entry){$("verdict").textContent=plan?"No entry signal":"No plan yet";$("checks").innerHTML="";return}
+  const p=plan.entry,used=todays(),riskUsed=used.reduce((a,t)=>a+(t.exit==null?t.maxLoss:Math.max(0,-t.pnl)),0);
+  const open=used.filter(t=>t.exit==null).reduce((a,t)=>a+t.qty*t.entry,0);
+  const room=rules.budget*(1-rules.buffer/100)-open,live=rules.mode==="live";
+  const avail=live&&cash!=null?Math.min(room,cash):room;
+  const byLoss=Math.floor(rules.maxLoss/p.risk),byCash=Math.floor(avail/p.e);const qty=Math.max(0,Math.min(byLoss,byCash));
+  const bound=byLoss<=byCash?"your max loss a trade":"cash after your buffer";const maxLoss=+(qty*p.risk).toFixed(2);
+  plan.qty=qty;plan.maxLoss=maxLoss;
+  f.innerHTML=[["Entry",inr(p.e)],["Stop",inr(p.stop)],["Target ("+p.R+"R)",inr(p.target)],["Shares",qty],["Cost",inr(qty*p.e,0)],["Max loss",inr(maxLoss)]].map(([a,b])=>`<div class="fig"><span>${a}</span><b>${b}</b></div>`).join("");
+  const now=hm(ist()),today=plan.today;
+  C.push([p.stop<p.e,"Stop below entry ("+inr(p.risk)+" a share at risk)"]);
+  C.push([qty>0,qty>0?qty+" shares, set by "+bound:"Not even 1 share fits: stop too far for ₹"+rules.maxLoss+" or not enough cash"]);
+  C.push([maxLoss<=rules.maxLoss,"Loss at the stop "+inr(maxLoss)+" (limit ₹"+rules.maxLoss+")"]);
+  C.push([p.R>=rules.rr,"Reward:risk "+p.R.toFixed(1)+" (min "+rules.rr+")"]);
+  C.push([used.length<rules.trades,"Trades today: "+used.length+" of "+rules.trades]);
+  C.push([riskUsed+maxLoss<=rules.dayLoss,"Daily loss: "+inr(riskUsed,0)+" used + "+inr(maxLoss,0)+" (limit ₹"+rules.dayLoss+")"]);
+  C.push([today?(now>=rules.from&&now<=rules.to):null,today?"Entry window "+rules.from+" to "+rules.to+" (now "+now+")":"Past session: a replay, nothing can be sent"]);
+  C.push([live?(today&&marketOpen()):null,live?(marketOpen()?"NSE is open":"NSE is closed"):"Dry run: no market-hours check"]);
+  if(live)C.push([cash!=null&&cash>=qty*p.e,"Zerodha cash "+(cash==null?"unknown":inr(cash,0))+" for "+inr(qty*p.e,0)]);
+  const pass=C.every(c=>c[0]!==false)&&qty>0&&today;plan.pass=pass;
+  $("checks").innerHTML=C.map(([ok,t])=>`<li><i class="${ok===null?"na":ok?"ok":"no"}">${ok===null?"N/A":ok?"PASS":"BLOCK"}</i><span>${esc(t)}</span></li>`).join("");
+  $("verdict").textContent=pass?"PASS":"BLOCK";$("verdict").className="verdict "+(pass?"up":"down");
+  if(pass){$("ticket").hidden=false;$("ticket").innerHTML=`<b>${live?"LIVE ORDER":"DRY RUN"}: BUY ${qty} ${esc(plan.sym)}</b> on NSE, intraday (MIS), market price.<br>Then a stop-loss sell at ${inr(p.stop)} once it fills. Target ${inr(p.target)} is not sent as an order: sell by hand when it is reached. Flat by ${rules.flat}.`;$("sendForm").hidden=false;$("yes").value="";$("sendBtn").disabled=true}
+}
+$("yes").addEventListener("input",()=>{$("sendBtn").disabled=$("yes").value.trim().toLowerCase()!=="yes"});
+
+// ---- send / record
+const showRaw=o=>{$("rawBox").hidden=false;$("raw").textContent=JSON.stringify(o,null,2)};
+$("sendForm").addEventListener("submit",async e=>{e.preventDefault();if(!plan||!plan.pass||$("yes").value.trim().toLowerCase()!=="yes")return;
+  const p=plan.entry,live=rules.mode==="live";const t={id:Date.now().toString(36),date:ymd(ist()),time:hm(ist()),sym:plan.sym,qty:plan.qty,entry:p.e,stop:p.stop,target:p.target,maxLoss:plan.maxLoss,mode:live?"live":"dry",status:"recorded",exit:null,pnl:null};
+  $("sendBtn").disabled=true;$("yes").value="";
+  if(!live){try{const l=await kite("market",{mode:"ltp",instruments:["NSE:"+plan.sym]});const lp=l.data&&l.data["NSE:"+plan.sym];if(lp)t.entry=+lp.last_price}catch(err){}
+    t.maxLoss=+((t.entry-t.stop)*t.qty).toFixed(2);trades.push(t);await saveTrade(t);renderJR();evaluate();$("sendMsg").textContent="Dry run recorded: bought "+t.qty+" "+t.sym+" at "+inr(t.entry)+" (live price). Nothing was sent to Zerodha.";return}
+  $("sendMsg").textContent="Sending to Zerodha. Kite will ask you to approve it…";
+  try{const r=await kite("orders",{mode:"place",exchange:"NSE",tradingsymbol:plan.sym,transaction_type:"BUY",quantity:plan.qty,product:"MIS",order_type:"MARKET",market_protection:-1,variety:"regular",validity:"DAY",tag:"daytrader"});
+    showRaw(r);t.status=(r&&r.status)||"sent";t.order=r&&(r.order_id||(r.data&&r.data.order_id))||null;t.approval=r&&r.approval_id||null;lastOrder=t;
+    trades.push(t);await saveTrade(t);renderJR();evaluate();
+    const url=r&&r.approval_url;$("sendMsg").innerHTML=url&&/^https:\/\//.test(url)?`Approve it in Kite: <a href="${esc(url)}" target="_blank" rel="noopener">open the approval page</a>. Nothing is bought until you approve.`:"Zerodha answered: "+esc(t.status)+". See the reply below.";
+    $("apprBtn").hidden=!t.approval;$("slBtn").hidden=false}
+  catch(err){$("sendMsg").textContent="Not sent: "+err.message+". Nothing was ordered.";$("sendBtn").disabled=false}});
+$("apprBtn").addEventListener("click",async()=>{if(!lastOrder||!lastOrder.approval)return;try{const r=await kite("orders",{mode:"approval_status",approval_id:lastOrder.approval});showRaw(r);$("sendMsg").textContent="Approval status: "+(r.status||r.approval_outcome||"see the reply")+". Approved is not the same as filled: check the reply's submission result."}catch(err){$("sendMsg").textContent="Could not check: "+err.message}});
+$("slBtn").addEventListener("click",async()=>{const t=lastOrder;if(!t)return;$("slBtn").disabled=true;
+  try{const r=await kite("orders",{mode:"place",exchange:"NSE",tradingsymbol:t.sym,transaction_type:"SELL",quantity:t.qty,product:"MIS",order_type:"SL-M",trigger_price:t.stop,market_protection:-1,variety:"regular",validity:"DAY",tag:"daytrader-sl"});showRaw(r);
+    const url=r&&r.approval_url;$("sendMsg").innerHTML=url&&/^https:\/\//.test(url)?`Approve the stop-loss in Kite: <a href="${esc(url)}" target="_blank" rel="noopener">open the approval page</a>.`:"Stop-loss: "+esc(r&&r.status||"sent")+"."}
+  catch(err){$("sendMsg").textContent="Stop-loss not sent: "+err.message}$("slBtn").disabled=false});
+
+// ---- journal
+function renderJR(){const list=todays();const d=ymd(ist());
+  $("jr").innerHTML=list.map(t=>`<tr><td>${esc(t.time)}${t.mode==="dry"?" <span class='small'>dry</span>":""}</td><td><b>${esc(t.sym)}</b></td><td class="n">${t.qty}</td><td class="n">${inr(t.entry)}</td><td class="n">${t.exit==null?"–":inr(t.exit)}</td><td class="n ${t.pnl>0?"up":t.pnl<0?"down":""}">${t.pnl==null?"open":inr(t.pnl)}</td><td>${t.exit==null?`<button class="ghost" data-x="${esc(t.id)}">Close</button>`:""}</td></tr>`).join("");
+  const closed=list.filter(t=>t.pnl!=null),pnl=closed.reduce((a,t)=>a+t.pnl,0);
+  $("jrNote").textContent=list.length?"Closed P&L today "+inr(pnl)+" (before charges). Close records the exit at Zerodha's live price; for a live trade, sell in Kite too.":"No trades recorded today.";
+  const used=list.reduce((a,t)=>a+(t.exit==null?t.maxLoss:Math.max(0,-t.pnl)),0);$("dayRisk").textContent=list.length+" of "+rules.trades+" trades · "+inr(used,0)+" of ₹"+rules.dayLoss+" risk"}
+$("jr").addEventListener("click",async e=>{const b=e.target.closest("button[data-x]");if(!b)return;const t=trades.find(x=>x.id===b.dataset.x);if(!t)return;b.disabled=true;
+  try{const l=await kite("market",{mode:"ltp",instruments:["NSE:"+t.sym]});const lp=l.data&&l.data["NSE:"+t.sym];if(!lp)throw new Error("no price");t.exit=+lp.last_price;t.pnl=+((t.exit-t.entry)*t.qty).toFixed(2);await saveTrade(t);renderJR();evaluate()}
+  catch(err){b.disabled=false;$("jrNote").textContent="Could not get the exit price: "+err.message}});
+
+// ---- start
+$("n50").innerHTML=N50.map(s=>`<option value="${esc(s)}">`).join("");
+$("day").value=lastSession();
+const L=lsGet();if(L.rules)rules={...DEF,...L.rules};trades=L.trades||[];
+fillRules();renderWL();renderJR();tickClock();setInterval(tickClock,15000);
+
+(async()=>{
+  try{mcp=window.claude?await window.claude.use("mcp"):null}catch(e){mcp=null}
+  if(mcp){loadCash();refreshWL();setInterval(()=>{if(marketOpen())refreshWL()},60000)}else{$("kite").textContent="Zerodha: open on claude.ai to connect";$("wlNote").textContent="Live prices need the Zerodha connector: open this page on claude.ai."}
+  try{db=window.claude?await window.claude.use("db"):null;const user=window.claude?await window.claude.use("user"):null;uid=user?await user.id():null}catch(e){db=null}
+  if(db&&uid){try{const r=await db.doc("data/users/"+uid+"/rules").get();if(r.exists){rules={...DEF,...r.data()};lsSet({rules})}fillRules();
+      const q=await db.collection("data/users/"+uid+"/lists/trades").get();if(!q.metadata||!q.metadata.fromCache||q.docs.length){const m=new Map(trades.map(t=>[t.id,t]));q.docs.forEach(d=>m.set(d.data().id,{...d.data()}));trades=[...m.values()]}
+      renderJR();evaluate()}catch(e){}}
+})();
+}
+</script>
+</body>
+</html>
