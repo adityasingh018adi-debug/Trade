@@ -4,177 +4,460 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NSE day trader</title>
-<meta name="claude:search" content="A day-trading desk for India's NSE, connected to a Zerodha Kite account. It finds the opening-range breakout on 5-minute candles, sets the stop and target, sizes the trade to a maximum loss, checks it against personal risk rules and sends it to Zerodha for approval, or records it as a dry run. It also has a watchlist with live prices, a trade journal with daily P&L, and editable rules.">
+<meta name="claude:search" content="A day-trading desk for India's NSE and BSE, connected to a Zerodha Kite account. It finds intraday setups (opening-range breakout and retest, VWAP reclaim, previous-day high or low break) for stocks and for Nifty, Bank Nifty and Sensex options, shows a live option chain with premiums, Greeks, implied volatility and open interest, lists every strike's premium for Nifty, Bank Nifty, Fin Nifty, Midcap Nifty, Sensex or an F&O stock and ranks the small and high premiums rising fastest, sizes each trade to a maximum loss after charges, checks it against personal risk rules and sends it to Zerodha for approval. Each signal gets a 0 to 100 quality score from its backtest, trend, volume, VWAP, range size, time, India VIX and option spread, and weak signals can be blocked. It has a kill switch, live positions and P&L from Zerodha, stop-loss checks, trailing stops, a backtest, alerts, a multi-symbol watch, a trade journal with notes, stats and an equity curve, and a metro-style step line across the top. An AI desk powered by Claude gives a market brief, reviews the current trade, coaches from the journal, drafts trade notes and answers questions about what is on screen, in English, Hindi or Hinglish.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mute:light-dark(#545b6b,#9aa3b8);
---zone:light-dark(#eef2ff,#121831);--line:light-dark(#d6dcef,#263052);--blue:#1240e0;--blue2:light-dark(#1240e0,#7d9bff);
---up:light-dark(#0a7a45,#4fd18f);--down:light-dark(#c62828,#ff7a7a);--warn:light-dark(#a15c00,#ffbe5c)}
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0c0f14,#eef1f6);--mute:light-dark(#5a6270,#9ba3b1);
+--card:light-dark(#ffffff,#151a21);--soft:light-dark(#f4f5f7,#1b2129);--line:light-dark(#e2e5ea,#272e38);
+--blue:#0a5cff;--blue2:light-dark(#0a5cff,#6f9dff);--red:#e6261f;--amber:#ffb400;--green:#00a05a;
+--up:light-dark(#00874c,#2fd08a);--down:light-dark(#d1221b,#ff6b63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
-h2{font-size:22px;margin-bottom:12px}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
-a{color:var(--blue2)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-header{background:var(--blue);color:#fff}
-header .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding-block:14px}
-header h1{font-size:clamp(26px,4vw,36px)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:rgba(255,255,255,.14);border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap}
-.chip b{font-weight:600}
-.chip.live{background:#ff5a4f}.chip.dry{background:#fff;color:var(--blue)}
-main .wrap{display:grid;gap:20px;padding-block:20px}
-.desk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
-@media(max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--zone);border-radius:10px;padding:18px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
-input,select{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px 10px}
-input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
-button{background:var(--blue);color:#fff;border:0;padding:8px 16px;font-weight:600;cursor:pointer}
-button.ghost{background:transparent;color:var(--blue2);border:1px solid var(--line)}
-button.go{background:var(--up);color:#fff}button.stop{background:var(--down)}
-button:disabled{opacity:.45;cursor:not-allowed}
-#sym{width:9em;text-transform:uppercase}
-#chart{width:100%;height:300px;display:block;margin-top:14px;background:var(--bg);border-radius:8px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
-.fig{background:var(--bg);border-radius:8px;padding:10px 12px}
-.fig span{display:block;font-size:13px;color:var(--mute)}
-.fig b{font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:600}
-.status{margin-top:12px;font-weight:500}
-.checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-.checks li{display:flex;gap:10px;align-items:baseline;font-size:15px}
-.checks i{font-style:normal;font-weight:700;font-size:12px;padding:2px 7px;border-radius:5px;flex:none}
-.ok{background:var(--up);color:#fff}.no{background:var(--down);color:#fff}.na{background:var(--line);color:var(--ink)}
-.verdict{font-family:"Space Grotesk",sans-serif;font-size:28px;font-weight:600;margin:6px 0 12px}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0;letter-spacing:-.01em}
+h2{font-size:22px}h3{font-size:18px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}a{color:var(--blue2)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+input,select,button,textarea{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
+input,select,textarea{background:var(--card);color:var(--ink);border:1.5px solid var(--line);padding:8px 12px}
+:is(input,select,button,textarea,tr):focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+button{background:var(--ink);color:var(--bg);border:0;padding:8px 18px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.ghost:hover{border-color:var(--ink)}
+button.go{background:var(--green);color:#fff}button.stop{background:var(--red);color:#fff}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.4;cursor:not-allowed}
 .small{font-size:13px;color:var(--mute)}
-.ticket{background:var(--bg);border-radius:8px;padding:12px;margin:12px 0;font-size:15px}
-.msg{margin-top:10px;font-size:15px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
-th{font-size:13px;color:var(--mute);font-weight:500}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-tr.pick{cursor:pointer}tr.pick:hover td{background:var(--bg)}
 .up{color:var(--up)}.down{color:var(--down)}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-footer{color:var(--mute);font-size:13px;padding:20px 0 40px}
-details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2vw,22px)}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft)}
+.tag.b{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue2)}
+.tag.o{background:color-mix(in srgb,var(--amber) 22%,transparent)}
+.tag.g{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--up)}
+.tag.r{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--down)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:20px 6px}
+header h1{font-size:clamp(30px,4.4vw,46px);display:flex;align-items:center;gap:12px}
+.logo{width:.9em;height:.9em;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;min-height:34px}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.chip.on::before{background:var(--green)}
+.chip.live{background:var(--red);border-color:var(--red);color:#fff}.chip.live::before{background:#fff}
+.chip.dry{background:var(--amber);border-color:var(--amber);color:#1a1300}.chip.dry::before{background:#1a1300}
+.chip.hot::before{background:var(--red)}
+button.chip{cursor:pointer;background:transparent;color:var(--ink)}
+button.chip.kill{background:var(--red);border-color:var(--red);color:#fff}button.chip.kill::before{background:#fff}
+.metro{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));list-style:none;margin:14px 0 0;padding:0 0 18px;position:relative}
+.metro::before{content:"";position:absolute;left:calc(100%/14);right:calc(100%/14);top:13px;height:8px;border-radius:4px;background:var(--line)}
+.metro .fill{position:absolute;left:calc(100%/14);top:13px;height:8px;border-radius:4px;background:var(--blue);width:0;transition:width .4s}
+.metro li{position:relative;display:grid;justify-items:center;gap:6px;text-align:center;font-size:13px;font-weight:600;color:var(--mute)}
+.metro li::before{content:"";width:34px;height:34px;border-radius:50%;background:var(--bg);border:6px solid var(--line);box-sizing:border-box;position:relative;z-index:1}
+.metro li.done{color:var(--ink)}.metro li.done::before{border-color:var(--blue);background:var(--blue)}
+.metro li.now{color:var(--ink)}.metro li.now::before{border-color:var(--blue);background:var(--bg);box-shadow:0 0 0 5px color-mix(in srgb,var(--blue) 22%,transparent)}
+.metro li.bad::before{border-color:var(--red);background:var(--bg)}
+@media(max-width:560px){.metro li{font-size:11px}.metro li::before{width:26px;height:26px;border-width:5px}.metro::before,.metro .fill{top:9px;height:7px}}
+.banners{display:grid;gap:8px}
+.ban{border-radius:12px;padding:12px 16px;font-weight:600;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.ban.red{background:var(--red);color:#fff}.ban.amber{background:var(--amber);color:#1a1300}
+.ban button{background:#fff;color:#111}
+</style>
 <header><div class="wrap">
-  <h1>NSE day trader</h1>
-  <div class="chips">
-    <span class="chip" id="clock">India time</span>
-    <span class="chip" id="mkt">Market</span>
-    <span class="chip" id="kite">Zerodha: connecting</span>
-    <span class="chip dry" id="mode">Dry run</span>
+  <div class="top">
+    <h1><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="14" width="7" height="16" rx="2" fill="var(--red)"/><line x1="9.5" y1="8" x2="9.5" y2="34" stroke="var(--red)" stroke-width="2.5"/><rect x="24" y="8" width="7" height="18" rx="2" fill="var(--green)"/><line x1="27.5" y1="3" x2="27.5" y2="31" stroke="var(--green)" stroke-width="2.5"/></svg>NSE day trader</h1>
+    <div class="chips">
+      <span class="chip" id="clock">India time</span>
+      <span class="chip" id="mkt">Market</span>
+      <span class="chip" id="vix">India VIX</span>
+      <span class="chip" id="kite">Zerodha: connecting</span>
+      <span class="chip dry" id="mode">Dry run</span>
+      <button type="button" class="chip" id="alertBtn" aria-pressed="false">Alerts off</button>
+      <button type="button" class="chip" id="appBtn" hidden>Install as app</button>
+      <button type="button" class="chip kill" id="killBtn">Kill switch</button>
+    </div>
   </div>
+  <ol class="metro" id="metro" aria-label="Steps of this trade">
+    <span class="fill" id="metroFill"></span>
+    <li>Candles</li><li>Opening range</li><li>Signal</li><li>Risk check</li><li>Your yes</li><li>Kite approval</li><li>Stop at Zerodha</li>
+  </ol>
 </div></header>
 
+<style>
+main .wrap{display:grid;gap:22px;padding-block:24px}
+.desk{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}}
+#sym{width:9em;text-transform:uppercase;font-weight:700}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:14px}
+.seg label{display:block;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:8px 14px;border-radius:9px;min-height:38px}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible+span{outline:3px solid var(--blue2);outline-offset:1px}
+.optnote{margin-top:10px;font-size:14px;color:var(--mute)}
+#chart{width:100%;height:320px;display:block;margin-top:16px;background:var(--soft);border-radius:12px}
+.status{margin-top:12px;font-weight:600;padding:10px 14px;border-radius:10px;background:var(--soft)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:14px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fig{background:var(--card);padding:12px 14px}
+.fig span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.fig b{font-size:clamp(20px,2vw,24px);font-weight:800;font-variant-numeric:tabular-nums}
+.fig.e b{color:var(--blue2)}.fig.s b{color:var(--down)}.fig.t b{color:var(--up)}
+.bt{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.btstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:10px 0}
+.btstats div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.btstats b{display:block;font-size:22px;font-weight:800}
+.rbars{display:flex;align-items:center;gap:2px;height:70px;border-bottom:1px solid var(--line);margin-top:6px}
+.rbars i{flex:1;min-width:2px;border-radius:2px}
+.chainbox{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.chain{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.chain th{font-size:12px;color:var(--mute);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+.chain td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:center}
+.chain td.c{font-weight:800;white-space:nowrap}
+.chain tr.atm td{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.chain tr.atm td.c::after{content:" ATM";font-size:11px;color:var(--blue2);font-weight:700}
+.chain button{width:100%;min-height:44px;background:transparent;color:var(--ink);border:1.5px solid transparent;font-weight:700;padding:3px 6px;line-height:1.2}
+.chain button small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.chain button:hover{border-color:var(--line)}
+.chain button.ce{color:var(--up)}.chain button.pe{color:var(--down)}
+.chain button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chain button.sel small{color:var(--bg)}
+.chain button.sig{border-color:currentColor}
+.oi{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);white-space:nowrap}
+.oi i{display:block;height:8px;border-radius:2px;min-width:1px}
+.oi.ce{flex-direction:row-reverse}.oi.ce i{background:color-mix(in srgb,var(--green) 55%,transparent)}.oi.pe i{background:color-mix(in srgb,var(--red) 55%,transparent)}
+</style>
 <main><div class="wrap">
+<div class="banners" id="banners"></div>
 <section class="desk">
   <div class="panel">
-    <h2>Opening-range breakout</h2>
+    <div class="head"><h2>Setup scanner</h2><span class="small">5-minute candles · opening range 9:15 to 9:30</span></div>
+    <div class="seg" role="radiogroup" aria-label="What to trade">
+      <label><input type="radio" name="kind" value="stock" id="k_stock" checked><span>Stock</span></label>
+      <label><input type="radio" name="kind" value="NIFTY" id="k_nifty"><span>Nifty options</span></label>
+      <label><input type="radio" name="kind" value="BANKNIFTY" id="k_bank"><span>Bank Nifty options</span></label>
+      <label><input type="radio" name="kind" value="SENSEX" id="k_sensex"><span>Sensex options</span></label>
+    </div>
     <form class="row" id="loadForm">
-      <label>Stock (NSE)<input id="sym" list="n50" value="NTPC" autocomplete="off" required></label>
+      <label id="symWrap">Stock (NSE)<input id="sym" list="n50" value="NTPC" autocomplete="off"></label>
       <label>Session<input type="date" id="day"></label>
-      <label>Stop at<select id="stopM"><option value="mid">Range midpoint</option><option value="low">Range low</option></select></label>
-      <label>Target<select id="tgtM"><option value="1">1R</option><option value="2">2R</option></select></label>
+      <label>Setup<select id="setupSel"><option value="orb">Opening-range breakout</option><option value="retest">Opening-range retest</option><option value="vwap">VWAP reclaim</option><option value="pdh">Previous day high / low break</option></select></label>
+      <label id="stopWrap">Stop at<select id="stopM"><option value="mid">Range midpoint</option><option value="low">Range low</option></select></label>
+      <label>Target<select id="tgtM"><option value="1">1R</option><option value="1.5">1.5R</option><option value="2">2R</option></select></label>
       <button id="loadBtn">Load candles</button>
+      <button type="button" class="ghost" id="btBtn">Backtest 60 days</button>
     </form>
+    <p class="optnote" id="optNote" hidden>Index options: buying only. A signal up buys a call (CE), a signal down buys a put (PE), on the next expiry that is not today. Pick another strike or expiry in the option chain. The stop and target are on the option's premium.</p>
     <datalist id="n50"></datalist>
-    <svg id="chart" role="img" aria-label="5-minute candles with the opening range, entry, stop and target"></svg>
-    <div class="status" id="orbStatus">Pick a stock and load its 5-minute candles from Zerodha.</div>
+    <svg id="chart" role="img" aria-label="5-minute candles with the opening range, VWAP, entry, stop and target"></svg>
+    <div class="status" id="orbStatus">Pick what to trade and load its 5-minute candles from Zerodha.</div>
     <div class="figs" id="figs"></div>
+    <div class="bt" id="btBox" hidden></div>
+    <div class="chainbox" id="chainBox" hidden>
+      <div class="head" style="margin-bottom:8px"><h3>Option chain · live premiums</h3>
+        <div class="row"><label>Expiry<select id="expSel"></select></label><button type="button" class="ghost" id="chainBtn">Refresh</button></div></div>
+      <p class="small" id="chainNote">Tap a premium to pick that option.</p>
+      <div class="scroll"><table class="chain"><thead><tr><th>Call OI</th><th>Call (CE) · Δ · IV</th><th>Strike</th><th>Put (PE) · Δ · IV</th><th>Put OI</th></tr></thead><tbody id="chain"></tbody></table></div>
+      <p class="small">Δ (delta) and IV (implied volatility) are worked out on this page from the premium with Black-Scholes at a 6.5% interest rate, so they are estimates.</p>
+    </div>
   </div>
 
+<style>
+.risk{padding:0;overflow:hidden}
+.risk .in{padding:clamp(16px,2vw,22px)}
+.vband{padding:18px 22px;background:var(--soft);color:var(--ink)}
+.vband.pass{background:var(--green);color:#fff}.vband.block{background:var(--red);color:#fff}
+.vband h2{font-size:15px;font-weight:700;opacity:.85}
+.verdict{font-size:clamp(34px,4vw,48px);font-weight:800;line-height:1.05;margin-top:4px}
+.checks{list-style:none;padding:0;margin:0;display:grid}
+.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;font-size:15px;padding:9px 0;border-bottom:1px solid var(--line)}
+.checks li:last-child{border:0}
+.checks i{font-style:normal;font-weight:800;font-size:12px;width:52px;text-align:center;padding:3px 0;border-radius:6px}
+.ok{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--up)}
+.no{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--down)}
+.na{background:var(--soft);color:var(--mute)}
+.qual{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.qual .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.qual .sc{font-size:40px;font-weight:800;line-height:1}
+.qual .sc small{font-size:16px;color:var(--mute);font-weight:700}
+.qparts{display:grid;gap:5px;margin-top:10px}
+.qparts div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px}
+.qparts span:first-child{font-weight:700}
+.qparts .bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.qparts .bar i{display:block;height:100%}
+.qparts .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.qparts p{grid-column:2/-1;margin:-3px 0 2px;color:var(--mute);font-size:12px}
+.ticket{border:2px dashed var(--line);border-radius:12px;padding:14px;margin:14px 0;font-size:15px}
+.ticket b{font-size:17px}
+.msg{margin-top:10px;font-size:15px}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:10px}
+pre{font-size:13px;background:var(--soft);padding:10px;border-radius:8px}
+</style>
+  <div class="panel risk">
+    <div class="vband" id="vband"><h2>Risk check</h2><div class="verdict" id="verdict">No plan yet</div></div>
+    <div class="in">
+      <div class="qual" id="qual" hidden></div>
+      <ul class="checks" id="checks"></ul>
+      <div class="ticket" id="ticket" hidden></div>
+      <form id="sendForm" hidden>
+        <label>Type yes to confirm this one order<input id="yes" autocomplete="off" placeholder="yes"></label>
+        <div class="row" style="margin-top:10px">
+          <button class="go" id="sendBtn" disabled>Send to Zerodha</button>
+          <button type="button" class="ghost" id="apprBtn" hidden>Check approval</button>
+        </div>
+      </form>
+      <div class="msg" id="sendMsg"></div>
+      <button type="button" class="ghost sm" id="aiTradeBtn" style="margin-top:10px" hidden>Ask AI about this trade</button>
+      <details id="rawBox" hidden><summary>Zerodha's reply</summary><pre id="raw"></pre></details>
+    </div>
+  </div>
+</section>
+
+<style>
+.mvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:16px}
+@media(max-width:900px){.mvgrid{grid-template-columns:minmax(0,1fr)}}
+.mvgrid h3{margin-bottom:6px}
+.mvbar{height:5px;border-radius:3px;background:var(--green);margin-top:4px}
+#mvU{display:flex;flex-wrap:wrap;gap:6px}
+#mvU button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mvspot{font-size:clamp(22px,2.4vw,28px);font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.pmbox{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.pmchain{font-size:14px}
+.pmchain th{position:sticky;top:0;background:var(--card);z-index:1}
+.pmchain td,.pmchain th{padding:6px 8px;white-space:nowrap}
+.pmchain td.k{text-align:center;font-weight:800;background:var(--soft)}
+.pmchain td.itm{background:color-mix(in srgb,var(--amber) 10%,transparent)}
+.pmchain tr.atm td{background:color-mix(in srgb,var(--blue) 16%,transparent)}
+</style>
+<section class="panel" id="movers">
+  <div class="head"><div><h2 style="margin-bottom:8px">Premium movers</h2><div id="mvU" role="group" aria-label="Underlying"></div></div><div><div class="mvspot" id="mvSpot">–</div><div class="small" id="mvSpotNote" style="text-align:right">Needs this page open on claude.ai with Zerodha connected.</div></div></div>
+  <form class="row" id="mvForm">
+    <label>Other underlying (F&amp;O stock)<input id="mvOther" placeholder="RELIANCE" autocomplete="off" style="width:9em;text-transform:uppercase"></label>
+    <button class="ghost">Load</button>
+    <label>Expiry<select id="mvExp"></select></label>
+    <label>Small premium under (₹)<input type="number" id="mvSplit" value="50" min="1" step="5" style="width:6em"></label>
+    <label>Rank by<select id="mvRank"><option value="m5">Rise in the last 5 min</option><option value="day">Rise since yesterday's close</option></select></label>
+    <button type="button" class="ghost" id="mvRefresh">Refresh</button>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="mvAuto" checked style="min-height:auto;width:20px;height:20px">Auto every 30 s</label>
+  </form>
+  <div class="mvgrid">
+    <div><h3 id="mvSmallH">Small premiums rising fastest</h3><div class="scroll"><table class="stack"><thead><tr><th>Option</th><th class="n">Premium</th><th class="n">5 min</th><th class="n">Today</th><th class="n">Volume</th></tr></thead><tbody id="mvSmall"></tbody></table></div></div>
+    <div><h3 id="mvHighH">High premiums rising fastest</h3><div class="scroll"><table class="stack"><thead><tr><th>Option</th><th class="n">Premium</th><th class="n">5 min</th><th class="n">Today</th><th class="n">Volume</th></tr></thead><tbody id="mvHigh"></tbody></table></div></div>
+  </div>
+  <p class="small" id="mvNote">Top 10 in each group. "5 min" fills in once this page has been open a minute or two. Premiums under ₹0.50 and the quietest quarter by volume are left out of the risers. A fast rise is not a reason to buy: cheap far-from-the-money options can jump in percent and still expire worthless. To trade one, pick it in the option chain of the Setup scanner, where the risk check applies.</p>
+  <div class="row" style="justify-content:space-between;align-items:center;margin:14px 0 8px"><h3>All strikes</h3><button type="button" class="ghost sm" id="mvAtm">Jump to at-the-money</button></div>
+  <div class="pmbox" id="mvBox"><table class="pmchain"><thead><tr><th class="n">Call OI</th><th class="n">Call vol</th><th class="n">Call chg</th><th class="n">Call ₹</th><th style="text-align:center">Strike</th><th class="n">Put ₹</th><th class="n">Put chg</th><th class="n">Put vol</th><th class="n">Put OI</th></tr></thead><tbody id="mvChain"></tbody></table></div>
+  <p class="small">Shaded cells are in the money. "chg" is the change since yesterday's close.</p>
+</section>
+
+<style>
+.ai{background:var(--ink);color:var(--bg);border:0}
+.ai .small{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.ai h2{display:flex;align-items:center;gap:10px}
+.ai h2 svg{width:26px;height:26px}
+.ai select,.ai input{background:color-mix(in srgb,var(--bg) 10%,var(--ink));color:var(--bg);border-color:color-mix(in srgb,var(--bg) 25%,transparent)}
+.ai button.ghost{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
+.ai button.ghost:hover{border-color:var(--bg)}
+.ai button.pri{background:var(--blue);color:#fff}
+.aigrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:14px}
+@media(max-width:900px){.aigrid{grid-template-columns:minmax(0,1fr)}}
+.aiout{white-space:pre-wrap;background:color-mix(in srgb,var(--bg) 8%,var(--ink));border-radius:12px;padding:14px 16px;min-height:160px;max-height:520px;overflow:auto;font-size:15px;line-height:1.6}
+.aiout:empty::before{content:"The answer appears here.";color:color-mix(in srgb,var(--bg) 55%,transparent)}
+.chat{display:grid;gap:8px;max-height:420px;overflow:auto;padding:2px}
+.chat div{white-space:pre-wrap;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.5;max-width:92%}
+.chat .me{background:var(--blue);color:#fff;justify-self:end}
+.chat .bot{background:color-mix(in srgb,var(--bg) 8%,var(--ink))}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips2 button{min-height:34px;font-size:13px;padding:4px 10px}
+</style>
+<section class="panel ai" id="aiDesk">
+  <div class="head"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z" fill="var(--amber)"/></svg>AI desk</h2>
+    <label style="color:inherit">Answer in<select id="aiLang"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Hinglish">Hinglish</option></select></label></div>
+  <p class="small" id="aiNote">Claude reads what this page shows (prices, your plan, the risk check, positions, journal) and explains it. It does not place orders or tell you to buy or sell. It uses your own Claude usage.</p>
+  <div class="aigrid">
+    <div>
+      <div class="row"><button type="button" class="pri" id="aiBrief">Market brief</button><button type="button" class="ghost" id="aiReview">Review this trade</button><button type="button" class="ghost" id="aiCoach">Coach my journal</button><button type="button" class="ghost" id="aiStop" hidden>Stop</button></div>
+      <h3 style="margin:14px 0 8px" id="aiTitle">Answer</h3>
+      <div class="aiout" id="aiOut" aria-live="polite"></div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:8px">Ask anything</h3>
+      <div class="chips2" id="aiSugg"><button type="button" class="ghost" data-q="Explain this setup in simple words. What would make it fail?">Explain this setup</button><button type="button" class="ghost" data-q="Which strike looks better for my risk limit, and why? Compare premium, delta, time decay and spread.">Which strike?</button><button type="button" class="ghost" data-q="What does the option chain open interest and put-call ratio say right now?">Read the option chain</button><button type="button" class="ghost" data-q="What mistakes am I repeating in my journal?">My mistakes</button></div>
+      <div class="chat" id="aiChat"></div>
+      <form class="row" id="aiForm" style="margin-top:10px"><input id="aiQ" placeholder="Ask about your trade, the chain, a term…" autocomplete="off" style="flex:1"><button class="pri" id="aiSend">Send</button><button type="button" class="ghost sm" id="aiClear">Clear</button></form>
+    </div>
+  </div>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--soft)}
+.riskbar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin:4px 0 12px}
+.riskbar i{display:block;height:100%;background:var(--amber);width:0}
+.acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#jr tr.act td{border-top:0;padding-top:0}#jr tr.act .acts{justify-content:flex-start}#jr tr.main td{border-bottom:0}
+@media(max-width:600px){#jr tr.act td,#jr tr.note td{padding-inline-start:0}#jr tr.act td::before,#jr tr.note td::before{content:none}}
+.note td{background:var(--soft)}
+.note textarea{width:100%;min-height:70px;font-size:15px}
+.big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+</style>
+<section class="grid2">
   <div class="panel">
-    <h2>Risk check</h2>
-    <div class="verdict" id="verdict">No plan yet</div>
-    <ul class="checks" id="checks"></ul>
-    <div class="ticket" id="ticket" hidden></div>
-    <form id="sendForm" hidden>
-      <label>Type yes to confirm this one order<input id="yes" autocomplete="off" placeholder="yes"></label>
-      <div class="row" style="margin-top:10px">
-        <button class="go" id="sendBtn" disabled>Send to Zerodha</button>
-        <button type="button" class="ghost" id="slBtn" hidden>Place stop-loss (SL-M)</button>
-        <button type="button" class="ghost" id="apprBtn" hidden>Check approval</button>
-      </div>
-    </form>
-    <div class="msg" id="sendMsg"></div>
-    <details id="rawBox" hidden><summary>Zerodha's reply</summary><pre id="raw"></pre></details>
+    <div class="head"><h2>Positions at Zerodha</h2><button type="button" class="ghost sm" id="posBtn">Refresh</button></div>
+    <div class="row" style="justify-content:space-between;align-items:baseline"><div><span class="small">Today's P&amp;L at Zerodha</span><div class="big" id="posPnl">–</div></div><span class="small" id="posNote">Read from your Kite account.</span></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Instrument</th><th class="n">Qty</th><th class="n">Avg</th><th class="n">Last</th><th class="n">P&amp;L</th><th>Stop at Zerodha</th></tr></thead><tbody id="pos"></tbody></table></div>
+  </div>
+  <div class="panel">
+    <div class="head"><h2>Multi-watch</h2><button type="button" class="ghost sm" id="watchBtn">Scan now</button></div>
+    <p class="small" id="watchNote">Scans these every 5 minutes while NSE is open, with the setup chosen above, and alerts you when one triggers. Tap a row to plan it.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Watching</th><th>Status</th><th class="n">Last</th></tr></thead><tbody id="watch"></tbody></table></div>
   </div>
 </section>
 
 <section class="grid2">
   <div class="panel">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h2 style="margin:0">Watchlist</h2>
-      <button class="ghost" id="wlBtn">Refresh prices</button>
-    </div>
+    <div class="head"><h2>Watchlist</h2><button class="ghost sm" id="wlBtn">Refresh prices</button></div>
     <p class="small" id="wlNote">Pre-market scan of the Nifty 50, closes through 11 Dec 2026. A setup on a chart is not a reason to buy. Tap a row to plan it.</p>
     <div class="scroll"><table class="stack"><thead><tr><th>Stock</th><th>Setup</th><th class="n">RSI</th><th class="n">Price</th><th class="n">Today</th></tr></thead><tbody id="wl"></tbody></table></div>
   </div>
-
   <div class="panel">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h2 style="margin:0">Today's trades</h2>
-      <span class="small" id="dayRisk"></span>
-    </div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Stock</th><th class="n">Qty</th><th class="n">Entry</th><th class="n">Exit</th><th class="n">P&amp;L</th><th></th></tr></thead><tbody id="jr"></tbody></table></div>
+    <div class="head"><h2>Today's trades</h2><span class="small" id="dayRisk"></span></div>
+    <div class="riskbar"><i id="riskFill"></i></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Instrument</th><th class="n">Qty</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Net P&amp;L</th></tr></thead><tbody id="jr"></tbody></table></div>
     <p class="small" id="jrNote">No trades recorded today.</p>
   </div>
 </section>
 
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:12px;padding:12px 14px}
+.stats span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.stats b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:6px}
+.bars div{display:grid;grid-template-columns:9em minmax(0,1fr) 6em;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:4px}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+#eq{width:100%;height:200px;display:block;background:var(--soft);border-radius:12px}
+.rev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:18px}
+@media(max-width:900px){.rev{grid-template-columns:minmax(0,1fr)}}
+</style>
 <section class="panel">
-  <h2>Your rules</h2>
+  <div class="head"><h2>Review</h2><div class="row"><button type="button" class="ghost sm" id="csvBtn">Download CSV</button><button type="button" class="ghost sm" id="copyBtn">Copy CSV</button></div></div>
+  <div class="stats" id="stats"></div>
+  <h3 style="margin:18px 0 8px">Your real accuracy by setup</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Setup</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Avg win</th><th class="n">Avg loss</th><th class="n">Expectancy</th><th class="n">Live trades</th></tr></thead><tbody id="acc"></tbody></table></div>
+  <div class="rev">
+    <div><h3 style="margin-bottom:8px">Equity curve, net of charges</h3><svg id="eq" role="img" aria-label="Running total of net profit and loss by day"></svg></div>
+    <div><h3 style="margin-bottom:8px">Net P&amp;L by setup</h3><div class="bars" id="bySetup"></div><h3 style="margin:16px 0 8px">Net P&amp;L by hour of entry</h3><div class="bars" id="byHour"></div></div>
+  </div>
+  <p class="small" id="revNote"></p>
+</section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.rules h3{grid-column:1/-1;font-size:16px;margin-top:6px}
+footer{color:var(--mute);font-size:13px;padding:8px 0 40px;max-width:80ch}
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:20;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 14px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast.red{background:var(--red);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:30;padding:16px}
+.modal .panel{max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.modal ul{padding-left:20px}
+</style>
+<section class="panel">
+  <div class="head"><h2>Your rules</h2><span class="small">Every live order needs a PASS against these</span></div>
   <form id="rulesForm">
     <div class="rules">
+      <h3>Money</h3>
       <label>Budget (₹)<input type="number" id="r_budget" min="0" step="100"></label>
-      <label>Max loss a trade (₹)<input type="number" id="r_maxLoss" min="0" step="10"></label>
+      <label>Max loss a stock trade (₹)<input type="number" id="r_maxLoss" min="0" step="10"></label>
+      <label>Max loss an option trade (₹)<input type="number" id="r_optMaxLoss" min="0" step="50"></label>
       <label>Daily loss limit (₹)<input type="number" id="r_dayLoss" min="0" step="10"></label>
-      <label>Trades a day<input type="number" id="r_trades" min="1" step="1"></label>
       <label>Cash buffer (%)<input type="number" id="r_buffer" min="0" max="90" step="1"></label>
+      <label>F&amp;O brokerage a order (₹)<input type="number" id="r_brokFO" min="0" step="1"></label>
+      <h3>Discipline</h3>
+      <label>Trades a day<input type="number" id="r_trades" min="1" step="1"></label>
       <label>Min reward:risk<input type="number" id="r_rr" min="0" step="0.1"></label>
+      <label>Cool-down after losses in a row<input type="number" id="r_coolLosses" min="0" step="1"></label>
+      <label>Cool-down length (minutes)<input type="number" id="r_coolMins" min="0" step="5"></label>
       <label>No entries before<input type="time" id="r_from"></label>
       <label>No entries after<input type="time" id="r_to"></label>
       <label>Flat by<input type="time" id="r_flat"></label>
+      <h3>Signals and options</h3>
+      <label>Option stop (% of premium)<input type="number" id="r_optStop" min="5" max="90" step="1"></label>
+      <label>Max option bid-ask spread (%)<input type="number" id="r_maxSpread" min="0" step="0.1"></label>
+      <label>Volume filter<select id="r_fVol"><option value="on">Breakout volume above average</option><option value="off">Off</option></select></label>
+      <label>VWAP filter<select id="r_fVwap"><option value="on">Only trade on the VWAP side</option><option value="off">Off</option></select></label>
+      <h3>Signal quality</h3>
+      <label>Min quality score (0 to 100)<input type="number" id="r_minScore" min="0" max="100" step="5"></label>
+      <label>Min backtest win rate (%)<input type="number" id="r_minWin" min="0" max="100" step="5"></label>
+      <label>Backtest edge<select id="r_needEdge"><option value="on">Average R must be above 0</option><option value="off">Off</option></select></label>
+      <label>Max India VIX<input type="number" id="r_vixMax" min="0" step="1"></label>
+      <label>Opening range min (% of daily range)<input type="number" id="r_orMin" min="0" max="100" step="5"></label>
+      <label>Opening range max (% of daily range)<input type="number" id="r_orMax" min="0" max="200" step="5"></label>
+      <label>Opening rush<select id="r_skipOpen"><option value="on">Skip signals before 9:45</option><option value="off">Off</option></select></label>
+      <label>Expiry day<select id="r_skipExpiry"><option value="on">Skip options on expiry day</option><option value="off">Off</option></select></label>
       <label>Mode<select id="r_mode"><option value="dry">Dry run: nothing sent</option><option value="live">Live: real orders</option></select></label>
     </div>
-    <div class="row" style="margin-top:12px"><button>Save rules</button><span class="small" id="rulesMsg"></span></div>
+    <label style="margin-top:12px">Multi-watch (up to 8, comma separated: NIFTY, BANKNIFTY, SENSEX or NSE stocks)<input type="text" id="r_watch" autocomplete="off"></label>
+    <label style="margin-top:12px">Extra NSE holidays (YYYY-MM-DD, comma separated; add 2027's when NSE publishes them)<input type="text" id="r_hol" placeholder="2027-01-26, 2027-03-22" autocomplete="off"></label>
+    <div class="row" style="margin-top:14px"><button>Save rules</button><span class="small" id="rulesMsg"></span></div>
   </form>
 </section>
 
 <footer>
-  Software that does arithmetic on Zerodha's market data, not investment advice. Most people who day trade lose money. Every live order needs a PASS here, your typed yes, and your approval in Kite. Intraday (MIS) positions are squared off by Zerodha from about 3:20 PM. Kite has no bracket order: the target is not sent as an order, so sell by hand when it is reached. NSE holidays listed for 2026 only. Kite's login expires at 6:00 AM IST each day.
+  Software that does arithmetic on Zerodha's market data, not investment advice. Most people who day trade lose money; most option buyers do too. Every live order needs a PASS here, your typed yes, and your approval in Kite. Intraday (MIS) positions are squared off by Zerodha from about 3:20 PM. Kite has no bracket order: the stop-loss is a second order you place and approve after the buy, and the target is not sent as an order. Options: buying only. An option can lose its whole premium, and a gap can jump past the stop. Charges are estimates from Zerodha's published rates (brokerage, STT, exchange, SEBI, stamp duty and GST); your contract note is the final word. Lot sizes and strikes come from Zerodha. NSE holidays are built in for 2026; add later years in your rules. The kill switch and the trailing stop each still need your approval in Kite.
 </footer>
 </div></main>
-
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="modal" id="killBox" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="killH">
+  <h2 id="killH" style="margin-bottom:10px">Kill switch</h2>
+  <div id="killBody">Checking your orders and positions at Zerodha…</div>
+  <div class="row" style="margin-top:14px"><button type="button" class="stop" id="killGo" disabled>Cancel orders and close positions</button><button type="button" class="ghost" id="killNo">Close</button></div>
+  <div class="msg" id="killMsg"></div>
+</div></div>
 <script>
 {
 const N50=["ADANIENT","ADANIPORTS","APOLLOHOSP","ASIANPAINT","AXISBANK","BAJAJ-AUTO","BAJFINANCE","BAJAJFINSV","BEL","BHARTIARTL","CIPLA","COALINDIA","DRREDDY","EICHERMOT","ETERNAL","GRASIM","HCLTECH","HDFCBANK","HDFCLIFE","HINDALCO","HINDUNILVR","ICICIBANK","INDIGO","INFY","ITC","JIOFIN","JSWSTEEL","KOTAKBANK","LT","M&M","MARUTI","MAXHEALTH","NESTLEIND","NTPC","ONGC","POWERGRID","RELIANCE","SBILIFE","SBIN","SHRIRAMFIN","SUNPHARMA","TATACONSUM","TMPV","TATASTEEL","TCS","TECHM","TITAN","TRENT","ULTRACEMCO","WIPRO"];
 const SCAN={"as_of":"2026-12-11 close","hits":[{"s":"BAJFINANCE","setups":["reclaim_ma20"],"price":1096.0,"rsi":55.4},{"s":"M&M","setups":["reclaim_ma20"],"price":3480.0,"rsi":62.5},{"s":"ETERNAL","setups":["breakout_20d"],"price":408.0,"rsi":74.0},{"s":"AXISBANK","setups":["breakout_20d"],"price":1467.5,"rsi":67.0},{"s":"LT","setups":["reclaim_ma20"],"price":4163.5,"rsi":58.0},{"s":"INDIGO","setups":["breakout_20d"],"price":5820.0,"rsi":67.9},{"s":"BAJAJFINSV","setups":["reclaim_ma20"],"price":1865.0,"rsi":55.8},{"s":"ASIANPAINT","setups":["reclaim_ma20"],"price":2616.6,"rsi":60.4},{"s":"POWERGRID","setups":["reclaim_ma20"],"price":265.45,"rsi":51.5},{"s":"ADANIENT","setups":["oversold"],"price":2475.4,"rsi":29.6},{"s":"HDFCLIFE","setups":["reclaim_ma20"],"price":591.85,"rsi":57.4},{"s":"TMPV","setups":["reclaim_ma20"],"price":266.65,"rsi":49.3}]};
 const SETUP={reclaim_ma20:"Back above 20-day average",breakout_20d:"20-day closing high",bull_flag:"Bull flag",oversold:"Oversold (RSI < 30)",oversold_bounce:"Oversold bounce"};
-const HOL={"2026-01-15":1,"2026-01-26":1,"2026-03-03":1,"2026-03-26":1,"2026-03-31":1,"2026-04-03":1,"2026-04-14":1,"2026-05-01":1,"2026-05-28":1,"2026-06-26":1,"2026-09-14":1,"2026-10-02":1,"2026-10-20":1,"2026-11-10":1,"2026-11-24":1,"2026-12-25":1};
-const DEF={budget:10000,maxLoss:100,dayLoss:300,trades:3,buffer:10,rr:1,from:"09:30",to:"15:00",flat:"15:15",mode:"dry"};
-const SERVER="Zarodha Connect";
+const SETUPS={orb:"Opening-range breakout",retest:"Opening-range retest",vwap:"VWAP reclaim",pdh:"Previous day high / low break"};
+const TAG={breakout_20d:"b",oversold:"o",oversold_bounce:"o"};
+const IDX={NIFTY:{name:"Nifty 50",spot:"NSE:NIFTY 50",chain:"NIFTY",ex:"NFO"},BANKNIFTY:{name:"Bank Nifty",spot:"NSE:NIFTY BANK",chain:"BANKNIFTY",ex:"NFO"},SENSEX:{name:"Sensex",spot:"BSE:SENSEX",chain:"SENSEX",ex:"BFO"}};
+const HOL0={"2026-01-15":1,"2026-01-26":1,"2026-03-03":1,"2026-03-26":1,"2026-03-31":1,"2026-04-03":1,"2026-04-14":1,"2026-05-01":1,"2026-05-28":1,"2026-06-26":1,"2026-09-14":1,"2026-10-02":1,"2026-10-20":1,"2026-11-10":1,"2026-11-24":1,"2026-12-25":1};
+const DEF={budget:10000,maxLoss:100,optMaxLoss:1000,dayLoss:300,buffer:10,brokFO:20,trades:3,rr:1,coolLosses:2,coolMins:30,from:"09:30",to:"15:00",flat:"15:15",optStop:30,maxSpread:1.5,fVol:"off",fVwap:"off",minScore:60,minWin:55,needEdge:"on",vixMax:22,orMin:10,orMax:70,skipOpen:"on",skipExpiry:"on",mode:"dry",watch:"NIFTY, BANKNIFTY",hol:""};
+const TEXT=new Set(["from","to","flat","mode","hol","fVol","fVwap","watch","needEdge","skipOpen","skipExpiry"]);
+const SERVER="Zarodha Connect",RATE=.065,ACTIVE=new Set(["OPEN","TRIGGER PENDING","AMO REQ RECEIVED","VALIDATION PENDING","PUT ORDER REQ RECEIVED","OPEN PENDING","MODIFY PENDING","TRIGGER PENDING"]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const inr=(v,d=2)=>v==null||isNaN(v)?"–":"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const inr=(v,d=2)=>v==null||isNaN(v)?"–":(v<0?"−":"")+"₹"+Math.abs(Number(v)).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
 const tick=(v,dir)=>{const t=Math.round(v*20);const f=dir<0?Math.floor(v*20+1e-9):dir>0?Math.ceil(v*20-1e-9):t;return f/20};
+const isOpt=ex=>ex==="NFO"||ex==="BFO";
 
-let rules={...DEF},trades=[],plan=null,mcp=null,db=null,uid=null,lastOrder=null,cash=null;
+let chain=null,pick=null,rules={...DEF},trades=[],plan=null,mcp=null,db=null,uid=null,lastOrder=null,cash=null,sentStage=0,kind="stock",HOL={...HOL0};
+let wlq={},btSum=null,sample=null,aiCtl=null,chatTurns=[];let pos=null,ords=null,posPnl=null,vix=null,desk=null,dl=null,alertsOn=false,actx=null,fired=new Set(),watchRows=[],lastSlot="",halt="",live={};
+
+// ---- holidays
+function setHol(){HOL={...HOL0};String(rules.hol||"").split(/[\s,]+/).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).forEach(d=>HOL[d]=1)}
+function holCovered(y){return Object.keys(HOL).some(d=>d.startsWith(y+"-"))}
+
+// ---- metro line (0..6)
+function metro(n,bad){const li=[...$("metro").querySelectorAll("li")];li.forEach((l,i)=>{l.className=i<n?"done":i===n?(bad?"bad":"now"):""});$("metroFill").style.width="calc((100% - 100%/7) * "+(Math.max(0,Math.min(n,6))/6)+")"}
 
 // ---- India time
 function ist(d=new Date()){const u=d.getTime()+d.getTimezoneOffset()*6e4+5.5*36e5;return new Date(u)}
@@ -184,142 +467,647 @@ function isSession(d){return d.getDay()>0&&d.getDay()<6&&!HOL[ymd(d)]}
 function lastSession(){let d=ist();if(!isSession(d)||hm(d)<"09:15"){do{d=new Date(d.getTime()-864e5)}while(!isSession(d))}return ymd(d)}
 function nextOpen(){let d=ist();if(isSession(d)&&hm(d)<"09:15")return "today 9:15 AM";do{d=new Date(d.getTime()+864e5)}while(!isSession(d));return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})+" 9:15 AM"}
 function marketOpen(){const d=ist(),t=hm(d);return isSession(d)&&t>="09:15"&&t<"15:30"}
-function tickClock(){const d=ist();$("clock").textContent=d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+" IST";$("mkt").textContent=marketOpen()?"NSE open":"NSE closed · opens "+nextOpen()}
+function addMin(t,m){let [h,mm]=t.split(":").map(Number);mm+=m;h+=Math.floor(mm/60);mm=((mm%60)+60)%60;return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0")}
+function shiftDay(s,n){const [y,m,d]=s.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)}
+function tickClock(){const d=ist(),o=marketOpen();$("clock").textContent=d.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+" IST";$("mkt").textContent=o?"NSE open":"NSE closed · opens "+nextOpen();$("mkt").classList.toggle("on",o)}
 
-// ---- storage: db when available, else this browser only
+// ---- charges (Zerodha's published rates; estimates)
+function charges(ex,buy,sell,orders=2){const opt=isOpt(ex);
+  const brok=opt?Number(rules.brokFO||20)*orders:[buy,sell].reduce((a,v)=>a+(v>0?Math.min(20,v*.0003):0),0);
+  const stt=opt?sell*.0015:sell*.00025;
+  const txn=(buy+sell)*(opt?(ex==="BFO"?.000325:.0003553):(ex==="BSE"?.0000375:.0000307));
+  const sebi=(buy+sell)*1e-6,stamp=buy*.00003,gst=.18*(brok+sebi+txn);
+  return +(brok+stt+txn+sebi+stamp+gst).toFixed(2)}
+
+// ---- storage
 const LS="nse-day-trader-v1";
 function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return{}}}
 function lsSet(o){try{localStorage.setItem(LS,JSON.stringify({...lsGet(),...o}))}catch(e){}}
 async function saveRules(){lsSet({rules});if(db&&uid){await db.doc("data/users/"+uid+"/rules").set(rules)}}
-async function saveTrade(t){const all=lsGet().trades||[];const i=all.findIndex(x=>x.id===t.id);i<0?all.push(t):all[i]=t;lsSet({trades:all.slice(-300)});if(db&&uid){await db.doc("data/users/"+uid+"/lists/trades/"+t.id).set(t)}}
+async function saveTrade(t){const all=lsGet().trades||[];const i=all.findIndex(x=>x.id===t.id);i<0?all.push(t):all[i]=t;lsSet({trades:all.slice(-500)});if(db&&uid){try{await db.doc("data/users/"+uid+"/lists/trades/"+t.id).set(t)}catch(e){}}}
+function setHalt(on){halt=on?ymd(ist()):"";lsSet({halt})}
 
-function fillRules(){for(const k of Object.keys(DEF)){const el=$("r_"+k);if(el)el.value=rules[k]}const live=rules.mode==="live";$("mode").textContent=live?"LIVE: real orders":"Dry run";$("mode").className="chip "+(live?"live":"dry");$("sendBtn").textContent=live?"Send to Zerodha":"Record dry run"}
-$("rulesForm").addEventListener("submit",async e=>{e.preventDefault();const n=k=>Number($("r_"+k).value);
-  if(rules.mode!=="live"&&$("r_mode").value==="live"&&!document.getElementById("liveOk")){const m=$("rulesMsg");m.innerHTML='Live sends real orders to Zerodha. <button type="button" class="stop" id="liveOk">Yes, switch to live</button>';$("liveOk").onclick=()=>{$("rulesForm").requestSubmit()};return}
-  rules={budget:n("budget"),maxLoss:n("maxLoss"),dayLoss:n("dayLoss"),trades:n("trades"),buffer:n("buffer"),rr:n("rr"),from:$("r_from").value||DEF.from,to:$("r_to").value||DEF.to,flat:$("r_flat").value||DEF.flat,mode:$("r_mode").value};
-  fillRules();$("rulesMsg").textContent="Saving…";try{await saveRules();$("rulesMsg").textContent=db?"Saved to your account.":"Saved in this browser only."}catch(err){$("rulesMsg").textContent="Could not save: "+err.message}evaluate()});
+function fillRules(){setHol();for(const k of Object.keys(DEF)){const el=$("r_"+k);if(el)el.value=rules[k]??DEF[k]}const lv=rules.mode==="live";$("mode").textContent=lv?"LIVE: real orders":"Dry run";$("mode").className="chip "+(lv?"live":"dry");$("sendBtn").textContent=lv?"Send to Zerodha":"Record dry run";renderWatch()}
+$("rulesForm").addEventListener("submit",async e=>{e.preventDefault();
+  if(rules.mode!=="live"&&$("r_mode").value==="live"&&!document.getElementById("liveOk")){$("rulesMsg").innerHTML='Live sends real orders to Zerodha. <button type="button" class="stop" id="liveOk">Yes, switch to live</button>';$("liveOk").onclick=()=>{$("rulesForm").requestSubmit()};return}
+  const r={};for(const k of Object.keys(DEF)){const v=$("r_"+k).value;r[k]=TEXT.has(k)?(v||DEF[k]):(v===""?DEF[k]:Number(v))}
+  rules=r;fillRules();$("rulesMsg").textContent="Saving…";try{await saveRules();$("rulesMsg").textContent=db?"Saved to your account.":"Saved in this browser only."}catch(err){$("rulesMsg").textContent="Could not save: "+err.message}evaluate()});
 
 // ---- Zerodha calls
 function payload(r){let p=r&&("payload" in r)?r.payload:r;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}return p}
 async function kite(tool,input){if(!mcp)throw new Error("Zerodha is not connected to this page. Open it on claude.ai with the Zerodha connector on.");return payload(await mcp.callTool(SERVER,tool,input))}
+async function ltps(ids){return (await kite("market",{mode:"ltp",instruments:ids})).data||{}}
+async function ltp(id){const r=(await ltps([id]))[id];if(!r)throw new Error(id+" has no price from Zerodha");return r}
+const linkOr=(r,what)=>{const u=r&&r.approval_url;return u&&/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">Approve ${esc(what)} in Kite</a>`:esc(what)+": "+esc(r&&r.status||"sent")};
 
-async function loadCash(){try{const m=await kite("portfolio",{mode:"margins"});cash=m&&m.equity&&m.equity.net!=null?Number(m.equity.net):null;$("kite").textContent="Zerodha: "+(cash==null?"connected":inr(cash,0)+" available")}catch(e){$("kite").textContent="Zerodha: "+(e.code==="tool_error"?"log in again in Claude":"not connected")}}
+async function loadCash(){try{const m=await kite("portfolio",{mode:"margins"});cash=m&&m.equity&&m.equity.net!=null?Number(m.equity.net):null;$("kite").textContent="Zerodha: "+(cash==null?"connected":inr(cash,0)+" available");$("kite").classList.add("on")}catch(e){$("kite").textContent="Zerodha: "+(e.code==="tool_error"?"log in again in Claude":"not connected")}}
 
-// ---- watchlist
-function renderWL(q={}){$("wl").innerHTML=SCAN.hits.map(h=>{const d=q["NSE:"+h.s];const lp=d?d.last_price:null,pc=d&&d.ohlc?d.ohlc.close:null,ch=lp&&pc?(lp-pc)/pc*100:null;
-  return `<tr class="pick" tabindex="0" data-s="${esc(h.s)}"><td><b>${esc(h.s)}</b></td><td>${esc(h.setups.map(s=>SETUP[s]||s).join(", "))}</td><td class="n">${h.rsi??"–"}</td><td class="n">${inr(lp??h.price)}</td><td class="n ${ch>0?"up":ch<0?"down":""}">${ch==null?"–":(ch>0?"+":"")+ch.toFixed(2)+"%"}</td></tr>`}).join("")}
-$("wl").addEventListener("click",e=>{const r=e.target.closest("tr[data-s]");if(r){$("sym").value=r.dataset.s;$("loadForm").requestSubmit();$("sym").scrollIntoView({behavior:"smooth",block:"center"})}});
-$("wl").addEventListener("keydown",e=>{if(e.key==="Enter"){const r=e.target.closest("tr[data-s]");if(r){$("sym").value=r.dataset.s;$("loadForm").requestSubmit()}}});
-async function refreshWL(){$("wlBtn").disabled=true;try{const q=await kite("market",{mode:"ohlc",instruments:SCAN.hits.map(h=>"NSE:"+h.s)});renderWL(q.data||{});$("wlNote").textContent="Prices from Zerodha at "+hm(ist())+" IST. Setups from the pre-market scan (closes through 11 Dec 2026). A setup is not a reason to buy. Tap a row to plan it."}catch(e){$("wlNote").textContent="Live prices unavailable: "+e.message}$("wlBtn").disabled=false}
+// ---- alerts: toast always; sound and desktop notification when alerts are on
+function beep(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.3,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.5);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.5)}catch(e){}}
+function notify(key,msg,red){if(key){const k=ymd(ist())+":"+key;if(fired.has(k))return;fired.add(k)}
+  const t=document.createElement("div");t.className="toast"+(red?" red":"");t.textContent=msg;$("toasts").prepend(t);setTimeout(()=>t.remove(),15000);
+  if(alertsOn){beep();if(desk&&desk.notification)desk.notification.show({body:msg.slice(0,300)}).catch(()=>{})}}
+$("alertBtn").addEventListener("click",async()=>{alertsOn=!alertsOn;lsSet({alertsOn});
+  if(alertsOn){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume()}catch(e){}if(desk&&desk.permissions)desk.permissions.request(["notifications"]).catch(()=>{})}
+  $("alertBtn").textContent=alertsOn?"Alerts on":"Alerts off";$("alertBtn").classList.toggle("on",alertsOn);$("alertBtn").setAttribute("aria-pressed",alertsOn);if(alertsOn)beep()});
+document.addEventListener("click",()=>{if(alertsOn&&!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:true});
+
+// ---- watchlist (indices on top) + India VIX
+function renderWL(q={}){if(Object.keys(q).length)wlq=q;const row=(id,label,tag,price,rsi,attr)=>{const d=q[id];const lp=d?d.last_price:null,pc=d&&d.ohlc?d.ohlc.close:null,ch=lp&&pc?(lp-pc)/pc*100:null;
+    return `<tr class="pick" tabindex="0" ${attr}><td><b>${esc(label)}</b></td><td>${tag}</td><td class="n">${rsi??"–"}</td><td class="n">${inr(lp??price)}</td><td class="n ${ch>0?"up":ch<0?"down":""}">${ch==null?"–":(ch>0?"+":"")+ch.toFixed(2)+"%"}</td></tr>`};
+  $("wl").innerHTML=Object.entries(IDX).map(([k,x])=>row(x.spot,x.name,'<span class="tag b">Index · options</span>',null,null,`data-k="${k}"`)).join("")+
+    SCAN.hits.map(h=>row("NSE:"+h.s,h.s,h.setups.map(s=>`<span class="tag ${TAG[s]||""}">${esc(SETUP[s]||s)}</span>`).join(" "),h.price,h.rsi,`data-s="${esc(h.s)}"`)).join("");
+  const v=q["NSE:INDIA VIX"];if(v){vix={lp:+v.last_price,ch:v.ohlc&&v.ohlc.close?+v.last_price-v.ohlc.close:0};$("vix").textContent="India VIX "+vix.lp.toFixed(2)+(vix.ch?" ("+(vix.ch>0?"+":"")+vix.ch.toFixed(2)+")":"");$("vix").classList.toggle("hot",vix.lp>=20)}}
+function pickRow(r){if(!r)return;if(r.dataset.k){setKind(r.dataset.k)}else{setKind("stock");$("sym").value=r.dataset.s}$("loadForm").requestSubmit();$("loadForm").scrollIntoView({behavior:"smooth",block:"center"})}
+$("wl").addEventListener("click",e=>pickRow(e.target.closest("tr.pick")));
+$("wl").addEventListener("keydown",e=>{if(e.key==="Enter")pickRow(e.target.closest("tr.pick"))});
+async function refreshWL(){$("wlBtn").disabled=true;try{const q=await kite("market",{mode:"ohlc",instruments:["NSE:INDIA VIX",...Object.values(IDX).map(x=>x.spot),...SCAN.hits.map(h=>"NSE:"+h.s)]});renderWL(q.data||{});$("wlNote").textContent="Prices from Zerodha at "+hm(ist())+" IST. Stock setups from the pre-market scan (closes through 11 Dec 2026). A setup is not a reason to buy. Tap a row to plan it."}catch(e){$("wlNote").textContent="Live prices unavailable: "+e.message}$("wlBtn").disabled=false}
 $("wlBtn").addEventListener("click",refreshWL);
 
-// ---- opening-range breakout
-$("loadForm").addEventListener("submit",async e=>{e.preventDefault();const s=$("sym").value.trim().toUpperCase();const day=$("day").value||lastSession();
-  $("loadBtn").disabled=true;$("orbStatus").textContent="Loading "+s+" from Zerodha…";
-  try{const l=await kite("market",{mode:"ltp",instruments:["NSE:"+s]});const row=l.data&&l.data["NSE:"+s];if(!row)throw new Error(s+" is not an NSE stock Zerodha knows");
+// ---- what to trade
+function setKind(k){kind=k;document.querySelector(`input[name=kind][value="${k}"]`).checked=true;const idx=k!=="stock";$("symWrap").hidden=idx;$("optNote").hidden=!idx;$("chainBox").hidden=!idx;stopVis();
+  if(idx&&(!chain||chain.u!==k)){pick=null;chain=null;$("chain").innerHTML="";$("expSel").innerHTML="";if(mcp)loadChain(k).catch(()=>{})}}
+function stopVis(){$("stopWrap").hidden=kind!=="stock"||!["orb","retest"].includes($("setupSel").value)}
+document.querySelectorAll("input[name=kind]").forEach(r=>r.addEventListener("change",()=>{setKind(r.value);plan=null;$("btBox").hidden=true;draw([]);evaluate()}));
+$("setupSel").addEventListener("change",()=>{stopVis();$("btBox").hidden=true;if(plan)buildPlan(plan.sym,plan.day,plan.bars,plan.ltp,plan.prev,plan.token,plan.di);renderWatch()});
+
+// ---- setups
+function vwapOf(bars){let pv=0,v=0,s=0,n=0;return bars.map(b=>{const tp=(b.h+b.l+b.c)/3;if(b.v>0){pv+=tp*b.v;v+=b.v}s+=tp;n++;return v>0?pv/v:s/n})}
+function detect(bars,setup,idx,prev,to){const or=bars.filter(b=>b.t<"09:30");const vw=vwapOf(bars);if(or.length<3)return {state:"norange",vw};
+  const H=Math.max(...or.map(b=>b.h)),L=Math.min(...or.map(b=>b.l));let brokeUp=false,brokeDn=false;
+  for(let i=0;i<bars.length;i++){const b=bars[i],p=bars[i-1];if(b.t<"09:30"){continue}if(addMin(b.t,5)>to)break;let dir=null;
+    if(setup==="orb"){if(b.c>H)dir="up";else if(idx&&b.c<L)dir="down"}
+    else if(setup==="retest"){if(brokeUp&&b.l<=H*1.001&&b.c>H)dir="up";else if(idx&&brokeDn&&b.h>=L*.999&&b.c<L)dir="down";if(b.c>H)brokeUp=true;if(b.c<L)brokeDn=true}
+    else if(setup==="vwap"){if(p&&p.c<vw[i-1]&&b.c>vw[i])dir="up";else if(idx&&p&&p.c>vw[i-1]&&b.c<vw[i])dir="down"}
+    else if(setup==="pdh"&&prev){if(b.c>prev.h&&(!p||p.c<=prev.h))dir="up";else if(idx&&b.c<prev.l&&(!p||p.c>=prev.l))dir="down"}
+    if(dir)return {state:"trig",dir,i,b,H,L,vw}}
+  return {state:"wait",H,L,vw}}
+function stopFor(setup,d,bars,stopM){const b=d.b,p=bars[d.i-1]||b,up=d.dir==="up";
+  if(setup==="orb"||setup==="retest")return up?tick(stopM==="mid"?(d.H+d.L)/2:d.L,-1):tick(stopM==="mid"?(d.H+d.L)/2:d.H,1);
+  return up?tick(Math.min(b.l,p.l)-.05,-1):tick(Math.max(b.h,p.h)+.05,1)}
+function filt(d,bars,idx){const out=[];const b=d.b;
+  if(rules.fVol==="on"){if(idx)out.push([null,"Volume filter: an index has no volume, so it is skipped"]);else{const pr=bars.slice(Math.max(0,d.i-20),d.i);const avg=pr.reduce((a,x)=>a+x.v,0)/(pr.length||1);out.push([b.v>avg,"Breakout bar volume "+Math.round(b.v).toLocaleString("en-IN")+" vs average "+Math.round(avg).toLocaleString("en-IN")])}}
+  if(rules.fVwap==="on"){const v=d.vw[d.i],up=d.dir==="up";out.push([up?b.c>v:b.c<v,"Signal bar closed "+(b.c>v?"above":"below")+" VWAP "+v.toFixed(2)+(up?" (needs above)":" (needs below)")])}
+  return out}
+
+// ---- load candles
+const dayCache={},histCache={},btCache={};
+async function dayInfo(token,day){const k=token+":"+day;if(dayCache[k])return dayCache[k];
+  try{const h=await kite("market",{mode:"historical",instrument_token:token,interval:"day",from_date:shiftDay(day,-60),to_date:shiftDay(day,-1)});const c=(h.data||[]).filter(b=>String(b.date).slice(0,10)<day).map(b=>({h:+b.high,l:+b.low,c:+b.close,d:String(b.date).slice(0,10)}));
+    if(!c.length)return null;const l=c[c.length-1],last20=c.slice(-20),last14=c.slice(-14);
+    return dayCache[k]={prev:{h:l.h,l:l.l,d:l.d},lastClose:l.c,sma20:last20.length>=10?last20.reduce((a,x)=>a+x.c,0)/last20.length:null,adr:last14.reduce((a,x)=>a+(x.h-x.l),0)/last14.length}}catch(e){return null}}
+async function prevDay(token,day){const d=await dayInfo(token,day);return d?d.prev:null}
+$("loadForm").addEventListener("submit",async e=>{e.preventDefault();const day=$("day").value||lastSession();const idx=IDX[kind];
+  const s=idx?idx.spot:"NSE:"+$("sym").value.trim().toUpperCase();const name=idx?idx.name:$("sym").value.trim().toUpperCase();
+  if(!idx&&!name){$("orbStatus").textContent="Type a stock first.";return}
+  $("loadBtn").disabled=true;$("orbStatus").textContent="Loading "+name+" from Zerodha…";sentStage=0;
+  try{const row=await ltp(s);
     const h=await kite("market",{mode:"historical",instrument_token:row.instrument_token,interval:"5minute",from_date:day+" 09:15:00",to_date:day+" 15:30:00"});
-    const bars=(h.data||[]).map(b=>({t:String(b.date).slice(11,16),o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+b.volume}));
-    buildPlan(s,day,bars,+row.last_price)}catch(err){plan=null;$("orbStatus").textContent="Could not load: "+err.message;draw([]);evaluate()}
+    const bars=(h.data||[]).map(b=>({t:String(b.date).slice(11,16),o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+b.volume||0}));
+    const di=await dayInfo(row.instrument_token,day);
+    buildPlan(idx?kind:name,day,bars,+row.last_price,di?di.prev:null,row.instrument_token,di)}catch(err){plan=null;$("orbStatus").textContent="Could not load: "+err.message;draw([]);evaluate()}
   $("loadBtn").disabled=false});
-["stopM","tgtM"].forEach(id=>$(id).addEventListener("change",()=>{if(plan)buildPlan(plan.sym,plan.day,plan.bars,plan.ltp)}));
+["stopM","tgtM"].forEach(id=>$(id).addEventListener("change",()=>{if(plan)buildPlan(plan.sym,plan.day,plan.bars,plan.ltp,plan.prev,plan.token,plan.di)}));
 
-function buildPlan(sym,day,bars,ltp){const today=day===ymd(ist());const now=hm(ist());
+function buildPlan(sym,day,bars,ltpNow,prev,token,di){const today=day===ymd(ist());const now=hm(ist());const idx=kind!=="stock";const setup=$("setupSel").value;
   const done=bars.filter(b=>!today||addMin(b.t,5)<=now);
-  const or=done.filter(b=>b.t<"09:30");
-  plan={sym,day,bars,ltp,today,state:"",or:null,entry:null};
-  if(or.length<3){plan.state=today&&now<"09:30"?"The opening range (9:15 to 9:30) is still forming.":"No complete opening range for this session.";draw(bars);evaluate();return}
-  const H=Math.max(...or.map(b=>b.h)),L=Math.min(...or.map(b=>b.l));plan.or={H,L};
-  const trig=done.find(b=>b.t>="09:30"&&b.c>H&&addMin(b.t,5)<=rules.to);
-  if(trig){const e=trig.c,stop=tick($("stopM").value==="mid"?(H+L)/2:L,-1),risk=+(e-stop).toFixed(2),R=Number($("tgtM").value);
-    plan.entry={t:addMin(trig.t,5),e,stop,risk,target:tick(e+R*risk,1),R};
-    plan.state=`Triggered: the ${trig.t} bar closed at ${inr(e)}, above the range high ${inr(H)}.`+(today&&ltp?` Now ${inr(ltp)}: ${ltp>e*1.003?"price has moved on, a late entry is a different trade.":"close to the signal."}`:"")}
-  else{const last=done[done.length-1];plan.state=today&&now<rules.to?`Waiting: no 5-minute close above ${inr(H)} yet`+(last?` (last close ${inr(last.c)})`:"")+".":"No breakout before your entry cutoff "+rules.to+": expired."}
+  plan={kind,sym,day,bars,done,ltp:ltpNow,live:ltpNow,today,prev,token:token||(plan&&plan.token),di:di||null,setup,state:"",or:null,entry:null,opt:null,d:null,bt:null};
+  const name=idx?IDX[kind].name:sym;
+  if(setup==="pdh"&&!prev){plan.state="No previous session found for the previous-day levels.";draw(bars);evaluate();return}
+  const d=detect(done,setup,idx,prev,rules.to);plan.d=d;plan.vw=vwapOf(bars);
+  if(d.state==="norange"){plan.state=today&&now<"09:30"?"The opening range (9:15 to 9:30) is still forming.":"No complete opening range for this session.";draw(bars);evaluate();return}
+  plan.or={H:d.H,L:d.L};
+  if(d.state==="trig"){const up=d.dir==="up",b=d.b;
+    const what={orb:up?"closed above the range high "+d.H.toFixed(2):"closed below the range low "+d.L.toFixed(2),retest:up?"retested the range high and closed back above it":"retested the range low and closed back below it",vwap:up?"reclaimed VWAP":"fell back below VWAP",pdh:up?"closed above the previous day's high "+prev.h.toFixed(2):"closed below the previous day's low "+prev.l.toFixed(2)}[setup];
+    if(idx){plan.entry={idx:true,dir:up?"CE":"PE",e:b.c,t:addMin(b.t,5),bar:b.t,R:Number($("tgtM").value)};
+      plan.state=`${SETUPS[setup]}: the ${b.t} bar ${what} at ${b.c.toFixed(2)}. Buy a ${up?"call (CE)":"put (PE)"}.`+(today?"":" Past session: the option is priced at today's live premium, for planning only.");
+      draw(bars);evaluate();pickOption();ensureBt(plan);return}
+    const stop=stopFor(setup,d,done,$("stopM").value),e2=b.c,risk=+(e2-stop).toFixed(2),R=Number($("tgtM").value);
+    plan.entry={t:addMin(b.t,5),e:e2,stop,risk,target:tick(e2+R*risk,1),R,bar:b.t};
+    plan.state=`${SETUPS[setup]}: the ${b.t} bar ${what}, close ${inr(e2)}.`;ensureBt(plan)}
+  else{const last=done[done.length-1];plan.state=today&&now<rules.to?"Waiting for a "+SETUPS[setup].toLowerCase()+(last?` (last close ${last.c.toFixed(2)})`:"")+".":"No signal before your entry cutoff "+rules.to+": expired."}
   draw(bars);evaluate()}
-function addMin(t,m){let [h,mm]=t.split(":").map(Number);mm+=m;h+=Math.floor(mm/60);mm%=60;return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0")}
 
-function draw(bars){const svg=$("chart"),W=svg.clientWidth||600,Hh=300,P=8,R=58;if(!bars.length){svg.innerHTML="";return}
-  const lv=[...bars.flatMap(b=>[b.h,b.l])];if(plan&&plan.entry)lv.push(plan.entry.stop,plan.entry.target);
-  const hi=Math.max(...lv),lo=Math.min(...lv),y=v=>P+(hi-v)/(hi-lo||1)*(Hh-2*P),bw=(W-R-P)/Math.max(bars.length,75);
-  let s="";if(plan&&plan.or){s+=`<rect x="${P}" y="${y(plan.or.H)}" width="${3*bw}" height="${Math.max(1,y(plan.or.L)-y(plan.or.H))}" fill="#1240e0" opacity=".14"/>`;s+=line(y(plan.or.H),"#7d9bff","range high "+plan.or.H.toFixed(2))}
-  bars.forEach((b,i)=>{const x=P+i*bw+bw/2,up=b.c>=b.o,c=up?"var(--up)":"var(--down)";s+=`<line x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${c}"/><rect x="${x-bw*.35}" y="${y(Math.max(b.o,b.c))}" width="${bw*.7}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" fill="${c}"/>`});
-  if(plan&&plan.entry){s+=line(y(plan.entry.e),"var(--ink)","entry "+plan.entry.e.toFixed(2))+line(y(plan.entry.stop),"var(--down)","stop "+plan.entry.stop.toFixed(2))+line(y(plan.entry.target),"var(--up)","target "+plan.entry.target.toFixed(2))}
-  function line(yy,c,t){return `<line x1="${P}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-dasharray="4 3"/><text x="${W-R+4}" y="${yy+4}" font-size="11" fill="${c}">${esc(t.split(" ")[1])}</text>`}
+// ---- option chain with OI, Greeks and IV
+const ncdf=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+function bsP(S,K,T,v,ce){const d1=(Math.log(S/K)+(RATE+v*v/2)*T)/(v*Math.sqrt(T)),d2=d1-v*Math.sqrt(T);return ce?S*ncdf(d1)-K*Math.exp(-RATE*T)*ncdf(d2):K*Math.exp(-RATE*T)*ncdf(-d2)-S*ncdf(-d1)}
+function ivOf(P,S,K,T,ce){if(!(P>0&&S>0&&T>0))return null;const df=K*Math.exp(-RATE*T),intr=Math.max(0,ce?S-df:df-S);if(P<=intr+.01)return null;let lo=.01,hi=3;for(let k=0;k<60;k++){const m=(lo+hi)/2;bsP(S,K,T,m,ce)>P?hi=m:lo=m}return (lo+hi)/2}
+function greeks(S,K,T,v,ce){const sq=Math.sqrt(T),d1=(Math.log(S/K)+(RATE+v*v/2)*T)/(v*sq),d2=d1-v*sq,pdf=Math.exp(-d1*d1/2)/Math.sqrt(2*Math.PI);return {delta:ce?ncdf(d1):ncdf(d1)-1,theta:(-S*pdf*v/(2*sq)-(ce?RATE*K*Math.exp(-RATE*T)*ncdf(d2):-RATE*K*Math.exp(-RATE*T)*ncdf(-d2)))/365}}
+function yearsTo(exp){const [y,m,d]=exp.split("-").map(Number);return Math.max((Date.UTC(y,m-1,d,10,0)-Date.now())/(365*864e5),1/(365*24))}
+function legInfo(c,r,ce){const leg=ce?r.ce:r.pe,q=c.q[leg.tradingsymbol]||{};const T=yearsTo(c.expiry);const v=ivOf(q.lp,c.spot,r.strike,T,ce);const g=v?greeks(c.spot,r.strike,T,v,ce):null;return {leg,q,iv:v,g}}
+
+async function loadChain(k,expiry){const x=IDX[k];$("chainNote").textContent="Loading the "+x.name+" option chain…";
+  try{const today=ymd(ist());let ch=(await kite("market",{mode:"option_chain",underlying:x.chain,exchange:x.ex,limit:500,...(expiry?{expiry}:{})})).data;
+    if(!expiry&&ch.expiry<=today){const nx=(ch.expiries||[]).find(d=>d>today);if(nx)ch=(await kite("market",{mode:"option_chain",underlying:x.chain,exchange:x.ex,expiry:nx,limit:500})).data}
+    if(kind!==k)return;
+    chain={u:k,ex:x.ex,expiry:ch.expiry,expType:ch.expiry_type,expiries:(ch.expiries||[]).slice(0,8),rows:(ch.strikes||[]).filter(r=>r.call&&r.put).map(r=>({strike:+r.strike,ce:r.call,pe:r.put})),q:{},spot:null,at:null};
+    if(pick&&pick.expiry!==chain.expiry)pick=null;
+    $("expSel").innerHTML=chain.expiries.map(d=>`<option value="${esc(d)}"${d===chain.expiry?" selected":""}>${esc(d)}${d===today?" (today)":""}</option>`).join("");
+    await priceChain()}
+  catch(err){$("chainNote").textContent="Could not load the option chain: "+err.message}}
+function nearestRow(spot){let b=null;for(const r of chain.rows)if(!b||Math.abs(r.strike-spot)<Math.abs(b.strike-spot))b=r;return b}
+async function priceChain(){if(!chain)return;const c=chain,x=IDX[c.u];
+  try{const sp=await ltp(x.spot);c.spot=+sp.last_price;const a=nearestRow(c.spot),i=c.rows.indexOf(a);c.win=c.rows.slice(Math.max(0,i-8),i+9);
+    const ids=c.win.flatMap(r=>[c.ex+":"+r.ce.tradingsymbol,c.ex+":"+r.pe.tradingsymbol]);const q=(await kite("market",{mode:"quote",instruments:ids})).data||{};
+    if(chain!==c)return;for(const id of ids){const d=q[id];if(d){const bb=d.depth&&d.depth.buy&&d.depth.buy[0],ss=d.depth&&d.depth.sell&&d.depth.sell[0];c.q[id.slice(4)]={lp:+d.last_price,oi:+d.oi||0,bid:bb?+bb.price:0,ask:ss?+ss.price:0}}}
+    c.at=hm(ist());renderChain();
+    if(plan&&plan.entry&&plan.entry.idx&&plan.kind===c.u)pickOption()}
+  catch(err){$("chainNote").textContent="Live premiums unavailable: "+err.message}}
+function renderChain(){const c=chain;if(!c||!c.win)return;const atm=nearestRow(c.spot);const sig=plan&&plan.entry&&plan.entry.idx&&plan.kind===c.u&&plan.opt?plan.opt:null;
+  const oiMax=Math.max(1,...c.win.flatMap(r=>[(c.q[r.ce.tradingsymbol]||{}).oi||0,(c.q[r.pe.tradingsymbol]||{}).oi||0]));
+  const cell=(r,ce)=>{const d=ce?"CE":"PE",L=legInfo(c,r,ce);const sel=pick&&pick.strike===r.strike&&pick.dir===d;const s=!pick&&sig&&sig.strike===r.strike&&sig.dir===d;
+    return `<td><button type="button" class="${d.toLowerCase()}${sel?" sel":""}${s?" sig":""}" data-st="${r.strike}" data-d="${d}" aria-pressed="${sel}">${L.q.lp?inr(L.q.lp):"–"}<small>${L.g?"Δ"+L.g.delta.toFixed(2)+" · IV "+(L.iv*100).toFixed(1)+"%":"&nbsp;"}</small></button></td>`};
+  const oi=(leg,cls)=>{const v=(c.q[leg.tradingsymbol]||{}).oi||0;return `<td><span class="oi ${cls}"><i style="width:${(v/oiMax*60).toFixed(1)}px"></i>${v?(v/1e5).toFixed(1)+"L":"–"}</span></td>`};
+  $("chain").innerHTML=c.win.map(r=>`<tr class="${r===atm?"atm":""}">${oi(r.ce,"ce")}${cell(r,true)}<td class="c">${r.strike}</td>${cell(r,false)}${oi(r.pe,"pe")}</tr>`).join("");
+  const ceOI=c.win.reduce((a,r)=>a+((c.q[r.ce.tradingsymbol]||{}).oi||0),0),peOI=c.win.reduce((a,r)=>a+((c.q[r.pe.tradingsymbol]||{}).oi||0),0);
+  const lot=c.rows[0]?+c.rows[0].ce.lot_size:"";
+  $("chainNote").textContent=IDX[c.u].name+" "+(c.spot?c.spot.toFixed(2):"–")+" · "+(c.expType||"")+" expiry "+c.expiry+" · lot "+lot+" · put-call ratio (OI, these strikes) "+(ceOI?(peOI/ceOI).toFixed(2):"–")+" · at "+c.at+" IST"+(marketOpen()?"":" (market closed: last traded prices)")+". "+(pick?"You picked "+pick.strike+" "+pick.dir+": tap it again to go back to the signal's choice.":"Tap a premium to pick that option.")}
+$("chain").addEventListener("click",e=>{const b=e.target.closest("button[data-st]");if(!b||!chain)return;const st=+b.dataset.st,d=b.dataset.d;
+  pick=pick&&pick.strike===st&&pick.dir===d?null:{kind:chain.u,strike:st,dir:d,expiry:chain.expiry};renderChain();
+  if(plan&&plan.entry&&plan.entry.idx&&plan.kind===chain.u)pickOption();else evaluate()});
+$("expSel").addEventListener("change",()=>{if(chain){pick=null;loadChain(chain.u,$("expSel").value)}});
+$("chainBtn").addEventListener("click",async()=>{$("chainBtn").disabled=true;if(!chain&&kind!=="stock")await loadChain(kind);else await priceChain();$("chainBtn").disabled=false});
+
+async function pickOption(){const p=plan;if(!p||!p.entry||!p.entry.idx)return;
+  try{if(!chain||chain.u!==p.kind){p.optState="Loading the option chain…";evaluate();await loadChain(p.kind);return}
+    const spot=chain.spot||p.live||p.entry.e;let row=null,dir=p.entry.dir;
+    if(pick&&pick.kind===p.kind){row=chain.rows.find(r=>r.strike===pick.strike);dir=pick.dir}
+    if(!row)row=nearestRow(spot);if(!row)throw new Error("no strikes in the chain");
+    const L=legInfo(chain,row,dir==="CE");let q=L.q;
+    if(!q.lp){const r=(await kite("market",{mode:"quote",instruments:[chain.ex+":"+L.leg.tradingsymbol]})).data||{};const d=r[chain.ex+":"+L.leg.tradingsymbol];if(d){const bb=d.depth&&d.depth.buy[0],ss=d.depth&&d.depth.sell[0];q={lp:+d.last_price,oi:+d.oi||0,bid:bb?+bb.price:0,ask:ss?+ss.price:0}}}
+    if(plan!==p)return;
+    p.opt={sym:L.leg.tradingsymbol,ex:chain.ex,strike:row.strike,dir,picked:!!(pick&&pick.kind===p.kind),expiry:chain.expiry,expType:chain.expType||L.leg.expiry_type,lot:+L.leg.lot_size,prem:q.lp,bid:q.bid,ask:q.ask,iv:L.iv,g:L.g,at:chain.at||hm(ist())};p.optState=""}
+  catch(err){if(plan===p){p.opt=null;p.optState="Could not get the option: "+err.message}}
+  renderChain();evaluate()}
+
+// ---- chart
+function draw(bars){const svg=$("chart"),W=svg.clientWidth||600,Hh=320,T=14,B=26,P=10,R=104;if(!bars.length){svg.innerHTML="";return}
+  const idx=plan&&plan.kind!=="stock";const lv=[...bars.flatMap(b=>[b.h,b.l])];if(plan&&plan.entry&&!idx)lv.push(plan.entry.stop,plan.entry.target);
+  const pdh=plan&&plan.setup==="pdh"&&plan.prev;if(pdh)lv.push(plan.prev.h,plan.prev.l);
+  const hi0=Math.max(...lv),lo0=Math.min(...lv),pad=(hi0-lo0||1)*.06,hi=hi0+pad,lo=lo0-pad,dp=hi>5000?0:1;
+  const y=v=>T+(hi-v)/(hi-lo)*(Hh-T-B),bw=(W-R-P)/Math.max(bars.length,75),cx=i=>P+i*bw+bw/2;
+  let s="";
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,yy=y(v);s+=`<line x1="${P}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${W-R+6}" y="${yy+4}" font-size="11" fill="var(--mute)">${v.toFixed(dp)}</text>`}
+  bars.forEach((b,i)=>{if(i%12===0)s+=`<text x="${cx(i)}" y="${Hh-8}" font-size="11" fill="var(--mute)" text-anchor="middle">${b.t}</text>`});
+  if(plan&&plan.or){s+=`<rect x="${P}" y="${y(plan.or.H)}" width="${3*bw}" height="${Math.max(1,y(plan.or.L)-y(plan.or.H))}" fill="var(--blue)" opacity=".16" rx="3"/>`;if(plan.setup==="orb"||plan.setup==="retest"){s+=line(y(plan.or.H),"var(--blue2)",idx?"high":"range",plan.or.H);if(idx)s+=line(y(plan.or.L),"var(--blue2)","low",plan.or.L)}}
+  if(pdh){s+=line(y(plan.prev.h),"var(--blue2)","prev H",plan.prev.h)+line(y(plan.prev.l),"var(--blue2)","prev L",plan.prev.l)}
+  if(plan&&plan.vw){const pts=plan.vw.map((v,i)=>cx(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");s+=`<polyline points="${pts}" fill="none" stroke="var(--amber)" stroke-width="2"/><text x="${cx(plan.vw.length-1)+4}" y="${y(plan.vw[plan.vw.length-1])-6}" font-size="11" font-weight="700" fill="var(--amber)">VWAP</text>`}
+  bars.forEach((b,i)=>{const x=cx(i),up=b.c>=b.o,c=up?"var(--up)":"var(--down)";s+=`<line x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${c}" stroke-width="1.2"/><rect x="${x-bw*.36}" y="${y(Math.max(b.o,b.c))}" width="${bw*.72}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" fill="${c}" rx="1"/>`});
+  if(plan&&plan.entry&&!idx){const p=plan.entry;s+=`<rect x="${P}" y="${y(p.target)}" width="${W-R-P}" height="${Math.max(1,y(p.e)-y(p.target))}" fill="var(--up)" opacity=".07"/><rect x="${P}" y="${y(p.e)}" width="${W-R-P}" height="${Math.max(1,y(p.stop)-y(p.e))}" fill="var(--down)" opacity=".07"/>`;
+    s+=line(y(p.target),"var(--up)","target",p.target)+line(y(p.e),"var(--ink)","entry",p.e)+line(y(p.stop),"var(--down)","stop",p.stop)}
+  if(plan&&plan.entry){const i=bars.findIndex(b=>b.t===plan.entry.bar);const up=!idx||plan.entry.dir==="CE";if(i>=0)s+=`<circle cx="${cx(i)}" cy="${y(plan.entry.e)}" r="6" fill="${idx?(up?"var(--up)":"var(--down)"):"var(--blue)"}" stroke="var(--bg)" stroke-width="2"/>`+(idx?`<text x="${cx(i)}" y="${y(plan.entry.e)+(up?-12:20)}" font-size="12" font-weight="800" text-anchor="middle" fill="var(--ink)">${plan.entry.dir}</text>`:"")}
+  function line(yy,c,t,v){return `<line x1="${P}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="${W-R+2}" y="${yy-10}" width="${R-4}" height="20" rx="5" fill="${c}"/><text x="${W-R+8}" y="${yy+4}" font-size="11" font-weight="700" fill="var(--bg)">${esc(t)} ${v.toFixed(dp?2:1)}</text>`}
   svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);svg.innerHTML=s}
-new ResizeObserver(()=>{if(plan)draw(plan.bars)}).observe($("chart"));
+const chartRO=new ResizeObserver(()=>{if(plan)draw(plan.bars)});chartRO.observe($("chart"));
 
-// ---- sizing and checks
+// ---- trades: what is open, what is protected
 function todays(){const d=ymd(ist());return trades.filter(t=>t.date===d&&t.status!=="failed")}
-function evaluate(){const C=[];const st=$("orbStatus");st.textContent=plan?plan.sym+" · "+plan.day+" · "+plan.state:"Pick a stock and load its 5-minute candles from Zerodha.";
-  const f=$("figs");f.innerHTML="";$("ticket").hidden=true;$("sendForm").hidden=true;
-  if(!plan||!plan.entry){$("verdict").textContent=plan?"No entry signal":"No plan yet";$("checks").innerHTML="";return}
-  const p=plan.entry,used=todays(),riskUsed=used.reduce((a,t)=>a+(t.exit==null?t.maxLoss:Math.max(0,-t.pnl)),0);
-  const open=used.filter(t=>t.exit==null).reduce((a,t)=>a+t.qty*t.entry,0);
-  const room=rules.budget*(1-rules.buffer/100)-open,live=rules.mode==="live";
-  const avail=live&&cash!=null?Math.min(room,cash):room;
-  const byLoss=Math.floor(rules.maxLoss/p.risk),byCash=Math.floor(avail/p.e);const qty=Math.max(0,Math.min(byLoss,byCash));
-  const bound=byLoss<=byCash?"your max loss a trade":"cash after your buffer";const maxLoss=+(qty*p.risk).toFixed(2);
-  plan.qty=qty;plan.maxLoss=maxLoss;
-  f.innerHTML=[["Entry",inr(p.e)],["Stop",inr(p.stop)],["Target ("+p.R+"R)",inr(p.target)],["Shares",qty],["Cost",inr(qty*p.e,0)],["Max loss",inr(maxLoss)]].map(([a,b])=>`<div class="fig"><span>${a}</span><b>${b}</b></div>`).join("");
-  const now=hm(ist()),today=plan.today;
-  C.push([p.stop<p.e,"Stop below entry ("+inr(p.risk)+" a share at risk)"]);
-  C.push([qty>0,qty>0?qty+" shares, set by "+bound:"Not even 1 share fits: stop too far for ₹"+rules.maxLoss+" or not enough cash"]);
-  C.push([maxLoss<=rules.maxLoss,"Loss at the stop "+inr(maxLoss)+" (limit ₹"+rules.maxLoss+")"]);
-  C.push([p.R>=rules.rr,"Reward:risk "+p.R.toFixed(1)+" (min "+rules.rr+")"]);
+function openToday(){return todays().filter(t=>t.exit==null)}
+function noStop(){return openToday().filter(t=>t.mode==="live"&&(!t.sl||t.slOk===false))}
+function dayUsed(){const list=todays();const tracked=list.reduce((a,t)=>a+(t.exit==null?t.maxLoss:Math.max(0,-(t.net??t.pnl))),0);const real=posPnl!=null&&posPnl<0?-posPnl:0;return Math.max(tracked,real+openToday().reduce((a,t)=>a+t.maxLoss,0)*(real?1:0))}
+function coolUntil(){const n=Number(rules.coolLosses)||0;if(!n)return null;const c=todays().filter(t=>t.exit!=null&&t.closedAt).sort((a,b)=>a.closedAt<b.closedAt?-1:1);if(c.length<n)return null;
+  const last=c.slice(-n);if(!last.every(t=>(t.net??t.pnl)<0))return null;const until=addMin(last[last.length-1].closedAt,Number(rules.coolMins)||0);return hm(ist())<until?until:null}
+
+// one place that turns the plan into an order: used by the check and again at send time
+function size(p,liveP){const used=todays();const open=used.filter(t=>t.exit==null).reduce((a,t)=>a+t.qty*t.entry,0);
+  const room=rules.budget*(1-rules.buffer/100)-open;const avail=rules.mode==="live"&&cash!=null?Math.min(room,cash):room;
+  if(p.entry.idx){const o=p.opt;if(!o||!o.prem)return null;const ref=liveP??o.prem;const stop=Math.max(.05,tick(ref*(1-rules.optStop/100),-1)),risk=+(ref-stop).toFixed(2),target=tick(ref+p.entry.R*risk,1);
+    const limitPx=o.ask>0&&o.ask<ref*1.03?o.ask:tick(ref*1.01,1);
+    let lots=Math.max(0,Math.min(Math.floor(rules.optMaxLoss/(risk*o.lot)),Math.floor(avail/(limitPx*o.lot))));let ch=0,loss=0;
+    for(;lots>0;lots--){const q=lots*o.lot;ch=charges(o.ex,q*limitPx,q*stop);loss=q*(limitPx-stop)+ch;if(loss<=rules.optMaxLoss)break}
+    const qty=lots*o.lot;if(!lots){ch=charges(o.ex,o.lot*limitPx,o.lot*stop);loss=o.lot*(limitPx-stop)+ch}
+    return {ref,limitPx,stop,risk,target,rr:p.entry.R,qty,lots,perLot:o.lot*(limitPx-stop)+charges(o.ex,o.lot*limitPx,o.lot*stop),cost:qty*limitPx,charges:+ch.toFixed(2),maxLoss:+loss.toFixed(2),limit:rules.optMaxLoss,avail,ex:o.ex,tsym:o.sym,step:o.lot}}
+  const e=p.entry;const ref=liveP??(p.today&&p.live?Math.max(e.e,p.live):e.e);const risk=+(ref-e.stop).toFixed(2);
+  let qty=risk>0?Math.max(0,Math.min(Math.floor(rules.maxLoss/risk),Math.floor(avail/ref))):0;let ch=0,loss=0;
+  for(;qty>0;qty--){ch=charges("NSE",qty*ref,qty*e.stop);loss=qty*risk+ch;if(loss<=rules.maxLoss)break}
+  return {ref,limitPx:null,stop:e.stop,risk,target:e.target,rr:risk>0?+((e.target-ref)/risk).toFixed(2):0,qty,cost:qty*ref,charges:+ch.toFixed(2),maxLoss:+loss.toFixed(2),limit:rules.maxLoss,avail,ex:"NSE",tsym:p.sym,step:1}}
+
+// ---- banners: kill switch on, stop missing, flat-by, cool-down
+function renderBanners(){const b=[],now=hm(ist()),ns=noStop(),cu=coolUntil();
+  if(halt===ymd(ist()))b.push(`<div class="ban red"><span>Trading is stopped for today (kill switch or daily loss limit). New entries are blocked until tomorrow.</span><button type="button" id="unhalt">Turn back on</button></div>`);
+  for(const t of ns)b.push(`<div class="ban red"><span>No stop-loss at Zerodha for ${esc(t.qty)} ${esc(t.sym)}${t.slOk===false?" (the stop order is not active)":""}. Nothing protects this position.</span><button type="button" data-sl="${esc(t.id)}">Place stop-loss at ${inr(t.stop)}</button></div>`);
+  const openPos=(pos||[]).filter(r=>r.product==="MIS"&&+r.quantity!==0);const openT=openToday();
+  if(isSession(ist())&&now>=rules.flat&&(openPos.length||openT.length)){const items=openPos.length?openPos.map(r=>({sym:r.tradingsymbol,ex:r.exchange,qty:+r.quantity})):openT.map(t=>({sym:t.sym,ex:t.ex||"NSE",qty:t.qty,id:t.id}));
+    b.push(`<div class="ban red"><span>It is past your flat-by time ${esc(rules.flat)}. Still open: ${items.map(i=>esc(i.qty+" "+i.sym)).join(", ")}.</span><span>${items.map(i=>`<button type="button" data-exit="${esc(i.sym)}" data-ex="${esc(i.ex)}" data-q="${i.qty}">Exit ${esc(i.sym)}</button>`).join(" ")}</span></div>`);notify("flat","Flat-by time "+rules.flat+": close your open positions.",true)}
+  if(cu)b.push(`<div class="ban amber"><span>Cool-down: ${esc(rules.coolLosses)} losses in a row. New entries are blocked until ${esc(cu)}. Take a break.</span></div>`);
+  $("banners").innerHTML=b.join("")}
+$("banners").addEventListener("click",e=>{const t=e.target;if(t.id==="unhalt"){setHalt(false);evaluate();return}
+  const sl=t.closest("button[data-sl]");if(sl){placeStop(trades.find(x=>x.id===sl.dataset.sl),sl);return}
+  const ex=t.closest("button[data-exit]");if(ex)exitPos(ex.dataset.exit,ex.dataset.ex,+ex.dataset.q,ex)});
+
+// ---- signal quality: a 0 to 100 score from the evidence on hand
+const clamp=x=>Math.max(0,Math.min(1,x));
+function quality(p,lite){if(!p||!p.entry||!p.d||p.d.state!=="trig")return null;const d=p.d,b=d.b,idx=p.kind!=="stock",up=idx?p.entry.dir==="CE":true,di=p.di;const parts=[];let pending=false;
+  const add=(k,pts,max,txt)=>parts.push({k,pts:Math.round(pts*10)/10,max,txt});
+  if(!lite){const bt=p.bt;if(bt==="loading"||bt==null){pending=true;parts.push({k:"Backtest",pts:null,max:30,txt:"Running the 60-day backtest…"})}
+    else if(bt.error)parts.push({k:"Backtest",pts:null,max:30,txt:"Backtest unavailable: "+bt.error});
+    else if(!bt.n)add("Backtest",0,30,"This setup never fired in "+bt.sessions+" sessions");
+    else{const w=bt.n<15?.5:1;add("Backtest",(clamp((bt.winRate-40)/30)*12+clamp((bt.avgR+.1)/.5)*18)*w,30,bt.n+" signals, "+bt.winRate.toFixed(0)+"% won, average "+bt.avgR.toFixed(2)+"R"+(bt.n<15?" (small sample, half weight)":""))}}
+  if(di&&di.sma20){const ok=up?di.lastClose>di.sma20:di.lastClose<di.sma20;add("Daily trend",ok?10:0,10,"Yesterday's close "+(di.lastClose>di.sma20?"above":"below")+" the 20-day average"+(ok?", with the signal":", against the signal"))}
+  const open0=p.done[0]?p.done[0].o:b.o,vwN=d.vw[d.i],vwP=d.vw[Math.max(0,d.i-6)];const a1=up?b.c>open0:b.c<open0,a2=up?vwN>=vwP:vwN<=vwP;
+  add("Intraday trend",(a1?5:0)+(a2?5:0),10,(a1?"Price "+(up?"above":"below")+" today's open":"Price on the wrong side of today's open")+", VWAP "+(vwN>=vwP?"rising":"falling"));
+  if(!idx){const pr=p.done.slice(Math.max(0,d.i-20),d.i);const avg=pr.reduce((a,x)=>a+x.v,0)/(pr.length||1);const r=avg?b.v/avg:0;add("Volume",r>=1.5?10:r>=1?5:0,10,"Signal bar volume "+r.toFixed(1)+"× the average")}
+  const vs=up?b.c>vwN:b.c<vwN;add("VWAP side",vs?10:0,10,"Closed "+(b.c>vwN?"above":"below")+" VWAP "+vwN.toFixed(2));
+  if(di&&di.adr){const r=(d.H-d.L)/di.adr;const sweet=r>=.15&&r<=.5,ok=r*100>=rules.orMin&&r*100<=rules.orMax;add("Range size",sweet?10:ok?5:0,10,"Opening range is "+(r*100).toFixed(0)+"% of the average daily range")}
+  add("Time of day",b.t<"11:30"?5:b.t<"13:30"?2:0,5,"Signal at "+b.t+(b.t<"11:30"?" (morning: best follow-through)":b.t<"13:30"?" (midday: slower)":" (late: little time left)"));
+  if(vix)add("India VIX",vix.lp<11?3:vix.lp<=20?5:vix.lp<=25?2:0,5,"VIX "+vix.lp.toFixed(2));
+  if(idx&&p.opt){const o=p.opt;const spr=o.bid>0&&o.ask>0?(o.ask-o.bid)/((o.ask+o.bid)/2)*100:null;const th=o.g&&o.prem?Math.abs(o.g.theta)/o.prem:null;
+    if(spr!=null)add("Option spread",spr<=.5?5:spr<=rules.maxSpread?3:0,5,"Bid-ask spread "+spr.toFixed(2)+"%");
+    if(th!=null)add("Time decay",th<=.03?5:th<=.06?2:0,5,"Loses about "+(th*100).toFixed(1)+"% of its premium a day")}
+  const got=parts.filter(x=>x.pts!=null);const max=got.reduce((a,x)=>a+x.max,0);const score=max?Math.round(got.reduce((a,x)=>a+x.pts,0)/max*100):null;
+  return {score,parts,pending}}
+function renderQual(Q){const el=$("qual");if(!Q){el.hidden=true;return}el.hidden=false;const ms=Number(rules.minScore)||0;
+  const col=Q.score==null?"var(--mute)":Q.score>=Math.max(70,ms)?"var(--green)":Q.score>=ms?"var(--amber)":"var(--red)";
+  el.innerHTML=`<div class="top"><span class="small" style="font-weight:700">Signal quality${Q.pending?" (backtest still running)":""}</span><span class="sc" style="color:${col}">${Q.score??"–"}<small> / 100</small></span></div><div class="small">Your minimum: ${ms}. A high score means more evidence lines up, not that the trade will win.</div>
+  <div class="qparts">${Q.parts.map(x=>`<div><span>${esc(x.k)}</span><span class="bar"><i style="width:${x.pts==null?0:(x.pts/x.max*100).toFixed(0)}%;background:${x.pts==null?"var(--line)":x.pts>=x.max*.7?"var(--green)":x.pts>=x.max*.4?"var(--amber)":"var(--red)"}"></i></span><span class="v">${x.pts==null?"…":x.pts+"/"+x.max}</span><p>${esc(x.txt)}</p></div>`).join("")}</div>`}
+function accBy(list){const nt=t=>t.net??t.pnl;const m={};for(const t of list){const k=SETUPS[t.setup]||"Earlier trades";const a=m[k]=m[k]||{n:0,w:0,ws:0,ls:0,l:0,live:0,net:0};a.n++;a.net+=nt(t);if(t.mode==="live")a.live++;if(nt(t)>0){a.w++;a.ws+=nt(t)}else{a.l++;a.ls+=nt(t)}}return m}
+
+// ---- the risk check
+function evaluate(){const C=[];renderBanners();
+  $("orbStatus").textContent=plan?(plan.kind==="stock"?plan.sym:IDX[plan.kind].name)+" · "+plan.day+" · "+plan.state+(plan.optState?" "+plan.optState:""):"Pick what to trade and load its 5-minute candles from Zerodha.";
+  const f=$("figs");f.innerHTML="";f.hidden=true;$("ticket").hidden=true;$("sendForm").hidden=true;$("vband").className="vband";
+  const ns=noStop();
+  if(!plan||!plan.entry||(plan.entry.idx&&!plan.opt)){renderQual(plan&&plan.entry?quality(plan):null);$("verdict").textContent=!plan?"No plan yet":!plan.entry?"No entry signal":"Finding the option";$("checks").innerHTML="";metro(ns.length?6:!plan?0:plan.entry?3:plan.or?2:1,false);renderJR();return}
+  $("aiTradeBtn").hidden=!sample;
+  const p=plan,z=size(p),lv=rules.mode==="live",idx=!!p.entry.idx,used=todays();
+  if(!z){renderQual(null);$("verdict").textContent="No premium yet";$("checks").innerHTML="";return}
+  const riskUsed=dayUsed();plan.z=z;f.hidden=false;
+  const figs=idx?[["e","",""],["","Premium"+(p.opt.at?" at "+p.opt.at:""),inr(z.ref)],["s","Stop ("+rules.optStop+"%)",inr(z.stop)],["t","Target ("+p.entry.R+"R)",inr(z.target)],["","Lots × "+p.opt.lot,z.lots+" ("+z.qty+")"],["s","Max loss with charges",inr(z.maxLoss)]]
+    :[["e","Entry"+(z.ref>p.entry.e?" (live)":""),inr(z.ref)],["s","Stop",inr(z.stop)],["t","Target ("+p.entry.R+"R)",inr(z.target)],["","Shares",z.qty],["","Cost",inr(z.cost,0)],["s","Max loss with charges",inr(z.maxLoss)]];
+  f.innerHTML=figs.map(([k,a,b])=>`<div class="fig ${k}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
+  if(idx)f.firstElementChild.innerHTML=`<span>${p.opt.dir==="CE"?"Call":"Put"} · ${esc(p.opt.expType||"")} expiry ${esc(p.opt.expiry)}</span><b>${esc(p.opt.strike)} ${p.opt.dir}</b>`;
+  const now=hm(ist()),today=p.today,step=idx?"lot":"share";
+  if(idx){const o=p.opt;C.push([o.dir===p.entry.dir,(p.entry.dir==="CE"?"Signal up: buy a call":"Signal down: buy a put")+(o.dir===p.entry.dir?"":", but you picked a "+(o.dir==="CE"?"call":"put")+": that bets against the signal")]);
+    C.push([true,"Strike "+o.strike+" "+o.dir+(o.picked?", picked by you":", nearest to "+IDX[p.kind].name+" "+(chain&&chain.spot?chain.spot:p.live||p.entry.e).toFixed(0))+(o.g?" · Δ "+o.g.delta.toFixed(2)+" · IV "+(o.iv*100).toFixed(1)+"%":"")]);
+    C.push([o.expiry>ymd(ist()),"Expiry "+o.expiry+", not today (expiry-day premiums can vanish in minutes)"]);
+    const spr=o.bid>0&&o.ask>0?(o.ask-o.bid)/((o.ask+o.bid)/2)*100:null;
+    C.push([spr==null?null:spr<=rules.maxSpread,spr==null?"Bid-ask spread: no live quotes (market closed)":"Bid-ask spread "+spr.toFixed(2)+"% (bid "+inr(o.bid)+", ask "+inr(o.ask)+", max "+rules.maxSpread+"%)"]);
+    if(o.g)C.push([null,"Time decay: about "+inr(Math.abs(o.g.theta)*o.lot*Math.max(z.lots,1))+" a day for "+Math.max(z.lots,1)+" lot"+(z.lots>1?"s":"")+" (theta "+o.g.theta.toFixed(2)+" a unit)"]);
+    C.push([z.lots>0,z.lots>0?z.lots+" lot"+(z.lots>1?"s":"")+" of "+o.lot+", limit "+inr(z.limitPx):"Not even 1 lot fits: 1 lot loses "+inr(z.perLot,0)+" at the stop with charges (limit ₹"+rules.optMaxLoss+") or costs "+inr(z.limitPx*o.lot,0)+" (cash "+inr(z.avail,0)+")"]);
+    if(z.lots>0)C.push([z.cost<=z.avail,"Whole premium "+inr(z.cost,0)+" fits your cash after the buffer ("+inr(z.avail,0)+"). The most you can lose if it gaps."])}
+  else{C.push([z.stop<z.ref,"Stop below entry ("+inr(z.risk)+" a share at risk"+(z.ref>p.entry.e?", sized at the live "+inr(z.ref):"")+")"]);
+    C.push([z.ref<z.target,z.ref<z.target?"Price "+inr(z.ref)+" still below the target":"Price "+inr(z.ref)+" is already past the target "+inr(z.target)+": the trade has run"]);
+    C.push([z.qty>0,z.qty>0?z.qty+" shares":"Not even 1 share fits: stop too far for ₹"+rules.maxLoss+" or not enough cash"])}
+  C.push([z.maxLoss<=z.limit,"Loss at the stop "+inr(z.maxLoss-z.charges)+" + charges "+inr(z.charges)+" = "+inr(z.maxLoss)+" (limit ₹"+z.limit+")"]);
+  C.push([z.rr>=rules.rr,"Reward:risk "+z.rr.toFixed(2)+" (min "+rules.rr+")"]);
+  for(const x of filt(p.d,p.done,idx))C.push(x);
+  const Q=quality(p);renderQual(Q);const ms=Number(rules.minScore)||0;
+  if(Q)C.push([Q.pending?null:Q.score>=ms,Q.pending?"Quality score waits for the backtest":"Quality score "+Q.score+" (min "+ms+")"]);
+  const bt=p.bt;if(bt&&bt!=="loading"&&!bt.error){if(bt.n<15)C.push([null,"Backtest: only "+bt.n+" signals in "+bt.sessions+" sessions, too few to judge"]);
+    else{C.push([bt.winRate>=Number(rules.minWin||0),"Backtest win rate "+bt.winRate.toFixed(0)+"% (min "+rules.minWin+"%)"]);if(rules.needEdge==="on")C.push([bt.avgR>0,"Backtest average "+bt.avgR.toFixed(2)+"R"+(bt.avgR>0?": positive":": no edge")])}}
+  if(rules.skipOpen==="on")C.push([p.d.b.t>="09:45","Opening rush: signal at "+p.d.b.t+(p.d.b.t>="09:45"?"":" is before 9:45")]);
+  if(vix&&Number(rules.vixMax))C.push([vix.lp<=Number(rules.vixMax),"India VIX "+vix.lp.toFixed(2)+" (max "+rules.vixMax+")"]);
+  if(p.di&&p.di.adr){const r=(p.d.H-p.d.L)/p.di.adr*100;C.push([r>=rules.orMin&&r<=rules.orMax,"Opening range "+r.toFixed(0)+"% of the average daily range (allowed "+rules.orMin+" to "+rules.orMax+"%)"])}
+  if(idx&&rules.skipExpiry==="on"&&chain&&chain.u===p.kind){const tdy=ymd(ist());const exp=(chain.expiries||[]).includes(tdy);C.push([!exp,exp?"Today is an expiry day for "+IDX[p.kind].name+": skipped":"Not an expiry day for "+IDX[p.kind].name])}
+  {const a=accBy(closedAll().filter(t=>t.setup===p.setup))[SETUPS[p.setup]];C.push([null,a?"Your own record with this setup: "+a.n+" trades, "+(a.w/a.n*100).toFixed(0)+"% won, expectancy "+inr(a.net/a.n,0)+" a trade":"You have no closed trades with this setup yet"])}
+  if(p.today&&Q&&!Q.pending&&Q.score>=ms)notify("sig:"+p.sym+p.d.b.t,(idx?IDX[p.kind].name:p.sym)+": "+SETUPS[p.setup]+" at "+p.d.b.t+", quality "+Q.score+(idx?", buy a "+(p.entry.dir==="CE"?"call":"put"):""));
   C.push([used.length<rules.trades,"Trades today: "+used.length+" of "+rules.trades]);
-  C.push([riskUsed+maxLoss<=rules.dayLoss,"Daily loss: "+inr(riskUsed,0)+" used + "+inr(maxLoss,0)+" (limit ₹"+rules.dayLoss+")"]);
+  C.push([riskUsed+z.maxLoss<=rules.dayLoss,"Daily loss: "+inr(riskUsed,0)+" used"+(posPnl!=null?" (Zerodha P&L "+inr(posPnl,0)+")":"")+" + "+inr(z.maxLoss,0)+" (limit ₹"+rules.dayLoss+")"]);
+  C.push([halt!==ymd(ist()),halt===ymd(ist())?"Trading is stopped for today":"Kill switch off"]);
+  const cu=coolUntil();C.push([!cu,cu?"Cool-down after "+rules.coolLosses+" losses in a row, until "+cu:"No cool-down"]);
+  C.push([ns.length===0,ns.length?"An open live trade has no stop-loss at Zerodha: place it first":"Every open live trade has a stop at Zerodha"]);
   C.push([today?(now>=rules.from&&now<=rules.to):null,today?"Entry window "+rules.from+" to "+rules.to+" (now "+now+")":"Past session: a replay, nothing can be sent"]);
-  C.push([live?(today&&marketOpen()):null,live?(marketOpen()?"NSE is open":"NSE is closed"):"Dry run: no market-hours check"]);
-  if(live)C.push([cash!=null&&cash>=qty*p.e,"Zerodha cash "+(cash==null?"unknown":inr(cash,0))+" for "+inr(qty*p.e,0)]);
-  const pass=C.every(c=>c[0]!==false)&&qty>0&&today;plan.pass=pass;
+  const yr=ymd(ist()).slice(0,4),cov=holCovered(yr);
+  C.push([lv?(cov?(today&&marketOpen()):false):null,lv?(cov?(marketOpen()?"Market is open":"Market is closed"):"No NSE holidays for "+yr+" in your rules yet: add them before trading live"):"Dry run: no market-hours check"+(cov?"":" (no "+yr+" holidays in your rules yet)")]);
+  if(vix&&!Number(rules.vixMax))C.push([null,"India VIX "+vix.lp.toFixed(2)+(vix.lp>=20?": high, premiums are expensive and stops get hit more":vix.lp<=12?": low, moves may be small":"")]);
+  if(lv)C.push([cash!=null&&cash>=z.cost,"Zerodha cash "+(cash==null?"unknown":inr(cash,0))+" for "+inr(z.cost,0)]);
+  const pass=C.every(c=>c[0]!==false)&&z.qty>0&&today;plan.pass=pass;
   $("checks").innerHTML=C.map(([ok,t])=>`<li><i class="${ok===null?"na":ok?"ok":"no"}">${ok===null?"N/A":ok?"PASS":"BLOCK"}</i><span>${esc(t)}</span></li>`).join("");
-  $("verdict").textContent=pass?"PASS":"BLOCK";$("verdict").className="verdict "+(pass?"up":"down");
-  if(pass){$("ticket").hidden=false;$("ticket").innerHTML=`<b>${live?"LIVE ORDER":"DRY RUN"}: BUY ${qty} ${esc(plan.sym)}</b> on NSE, intraday (MIS), market price.<br>Then a stop-loss sell at ${inr(p.stop)} once it fills. Target ${inr(p.target)} is not sent as an order: sell by hand when it is reached. Flat by ${rules.flat}.`;$("sendForm").hidden=false;$("yes").value="";$("sendBtn").disabled=true}
-}
+  $("verdict").textContent=pass?"PASS":"BLOCK";$("vband").className="vband "+(pass?"pass":"block");
+  metro(ns.length?6:pass?Math.max(4,sentStage):3,!pass&&!ns.length);
+  if(pass){$("ticket").hidden=false;
+    $("ticket").innerHTML=idx?`<b>${lv?"LIVE ORDER":"DRY RUN"}: BUY ${z.lots} lot${z.lots>1?"s":""} (${z.qty}) ${esc(z.tsym)}</b> on ${esc(z.ex)}, intraday (MIS), limit ${inr(z.limitPx)}.<br>Then a stop-loss sell (SL) triggered at ${inr(z.stop)} once it fills. Target ${inr(z.target)}: sell by hand or trail the stop. Flat by ${esc(rules.flat)}. Charges about ${inr(z.charges)}. Most you can lose if it gaps: ${inr(z.cost,0)}.`
+      :`<b>${lv?"LIVE ORDER":"DRY RUN"}: BUY ${z.qty} ${esc(z.tsym)}</b> on NSE, intraday (MIS), market price.<br>Then a stop-loss sell at ${inr(z.stop)} once it fills. Target ${inr(z.target)}: sell by hand or trail the stop. Flat by ${esc(rules.flat)}. Charges about ${inr(z.charges)}.`;
+    $("sendForm").hidden=false;if(document.activeElement!==$("yes")){$("yes").value="";$("sendBtn").disabled=true}}
+  renderJR()}
 $("yes").addEventListener("input",()=>{$("sendBtn").disabled=$("yes").value.trim().toLowerCase()!=="yes"});
 
 // ---- send / record
 const showRaw=o=>{$("rawBox").hidden=false;$("raw").textContent=JSON.stringify(o,null,2)};
 $("sendForm").addEventListener("submit",async e=>{e.preventDefault();if(!plan||!plan.pass||$("yes").value.trim().toLowerCase()!=="yes")return;
-  const p=plan.entry,live=rules.mode==="live";const t={id:Date.now().toString(36),date:ymd(ist()),time:hm(ist()),sym:plan.sym,qty:plan.qty,entry:p.e,stop:p.stop,target:p.target,maxLoss:plan.maxLoss,mode:live?"live":"dry",status:"recorded",exit:null,pnl:null};
+  const p=plan,lv=rules.mode==="live",idx=!!p.entry.idx;
   $("sendBtn").disabled=true;$("yes").value="";
-  if(!live){try{const l=await kite("market",{mode:"ltp",instruments:["NSE:"+plan.sym]});const lp=l.data&&l.data["NSE:"+plan.sym];if(lp)t.entry=+lp.last_price}catch(err){}
-    t.maxLoss=+((t.entry-t.stop)*t.qty).toFixed(2);trades.push(t);await saveTrade(t);renderJR();evaluate();$("sendMsg").textContent="Dry run recorded: bought "+t.qty+" "+t.sym+" at "+inr(t.entry)+" (live price). Nothing was sent to Zerodha.";return}
+  let z=p.z;try{if(idx){const r=(await kite("market",{mode:"quote",instruments:[z.ex+":"+z.tsym]})).data[z.ex+":"+z.tsym];const ss=r.depth&&r.depth.sell[0],bb=r.depth&&r.depth.buy[0];p.opt.prem=+r.last_price;p.opt.ask=ss?+ss.price:0;p.opt.bid=bb?+bb.price:0;z=size(p,+r.last_price)}else{const r=await ltp("NSE:"+z.tsym);z=size(p,Math.max(+r.last_price,p.entry.e))}}catch(err){if(lv){$("sendMsg").textContent="Not sent: could not get a fresh price ("+err.message+"). Nothing was ordered.";return}}
+  if(!z||z.qty<=0||z.maxLoss>z.limit||(!idx&&z.ref>=z.target)||z.qty!==p.z.qty){$("sendMsg").textContent="Not sent: the price moved to "+inr(z&&z.ref)+" since the check, so the order changed. Check it again and confirm again.";evaluate();return}
+  const t={id:Date.now().toString(36),date:ymd(ist()),time:hm(ist()),kind:p.kind,setup:p.setup,ex:z.ex,sym:z.tsym,qty:z.qty,entry:idx?z.limitPx:z.ref,stop:z.stop,stop0:z.stop,target:z.target,maxLoss:z.maxLoss,mode:lv?"live":"dry",status:"recorded",exit:null,pnl:null,sl:null};
+  t.risk0=+(t.entry-t.stop).toFixed(2);
+  if(!lv){trades.push(t);await saveTrade(t);evaluate();$("sendMsg").textContent="Dry run recorded: bought "+t.qty+" "+t.sym+" at "+inr(t.entry)+". Nothing was sent to Zerodha.";return}
   $("sendMsg").textContent="Sending to Zerodha. Kite will ask you to approve it…";
-  try{const r=await kite("orders",{mode:"place",exchange:"NSE",tradingsymbol:plan.sym,transaction_type:"BUY",quantity:plan.qty,product:"MIS",order_type:"MARKET",market_protection:-1,variety:"regular",validity:"DAY",tag:"daytrader"});
+  const order=idx?{order_type:"LIMIT",price:z.limitPx}:{order_type:"MARKET",market_protection:-1};
+  try{const r=await kite("orders",{mode:"place",exchange:z.ex,tradingsymbol:z.tsym,transaction_type:"BUY",quantity:z.qty,product:"MIS",...order,variety:"regular",validity:"DAY",tag:"daytrader"});
     showRaw(r);t.status=(r&&r.status)||"sent";t.order=r&&(r.order_id||(r.data&&r.data.order_id))||null;t.approval=r&&r.approval_id||null;lastOrder=t;
-    trades.push(t);await saveTrade(t);renderJR();evaluate();
-    const url=r&&r.approval_url;$("sendMsg").innerHTML=url&&/^https:\/\//.test(url)?`Approve it in Kite: <a href="${esc(url)}" target="_blank" rel="noopener">open the approval page</a>. Nothing is bought until you approve.`:"Zerodha answered: "+esc(t.status)+". See the reply below.";
-    $("apprBtn").hidden=!t.approval;$("slBtn").hidden=false}
+    trades.push(t);await saveTrade(t);sentStage=5;evaluate();
+    $("sendMsg").innerHTML=linkOr(r,"the buy")+". Nothing is bought until you approve. Once it fills, place the stop-loss: the red bar at the top stays until you do.";
+    $("apprBtn").hidden=!t.approval}
   catch(err){$("sendMsg").textContent="Not sent: "+err.message+". Nothing was ordered.";$("sendBtn").disabled=false}});
 $("apprBtn").addEventListener("click",async()=>{if(!lastOrder||!lastOrder.approval)return;try{const r=await kite("orders",{mode:"approval_status",approval_id:lastOrder.approval});showRaw(r);$("sendMsg").textContent="Approval status: "+(r.status||r.approval_outcome||"see the reply")+". Approved is not the same as filled: check the reply's submission result."}catch(err){$("sendMsg").textContent="Could not check: "+err.message}});
-$("slBtn").addEventListener("click",async()=>{const t=lastOrder;if(!t)return;$("slBtn").disabled=true;
-  try{const r=await kite("orders",{mode:"place",exchange:"NSE",tradingsymbol:t.sym,transaction_type:"SELL",quantity:t.qty,product:"MIS",order_type:"SL-M",trigger_price:t.stop,market_protection:-1,variety:"regular",validity:"DAY",tag:"daytrader-sl"});showRaw(r);
-    const url=r&&r.approval_url;$("sendMsg").innerHTML=url&&/^https:\/\//.test(url)?`Approve the stop-loss in Kite: <a href="${esc(url)}" target="_blank" rel="noopener">open the approval page</a>.`:"Stop-loss: "+esc(r&&r.status||"sent")+"."}
-  catch(err){$("sendMsg").textContent="Stop-loss not sent: "+err.message}$("slBtn").disabled=false});
 
-// ---- journal
-function renderJR(){const list=todays();const d=ymd(ist());
-  $("jr").innerHTML=list.map(t=>`<tr><td>${esc(t.time)}${t.mode==="dry"?" <span class='small'>dry</span>":""}</td><td><b>${esc(t.sym)}</b></td><td class="n">${t.qty}</td><td class="n">${inr(t.entry)}</td><td class="n">${t.exit==null?"–":inr(t.exit)}</td><td class="n ${t.pnl>0?"up":t.pnl<0?"down":""}">${t.pnl==null?"open":inr(t.pnl)}</td><td>${t.exit==null?`<button class="ghost" data-x="${esc(t.id)}">Close</button>`:""}</td></tr>`).join("");
-  const closed=list.filter(t=>t.pnl!=null),pnl=closed.reduce((a,t)=>a+t.pnl,0);
-  $("jrNote").textContent=list.length?"Closed P&L today "+inr(pnl)+" (before charges). Close records the exit at Zerodha's live price; for a live trade, sell in Kite too.":"No trades recorded today.";
-  const used=list.reduce((a,t)=>a+(t.exit==null?t.maxLoss:Math.max(0,-t.pnl)),0);$("dayRisk").textContent=list.length+" of "+rules.trades+" trades · "+inr(used,0)+" of ₹"+rules.dayLoss+" risk"}
-$("jr").addEventListener("click",async e=>{const b=e.target.closest("button[data-x]");if(!b)return;const t=trades.find(x=>x.id===b.dataset.x);if(!t)return;b.disabled=true;
-  try{const l=await kite("market",{mode:"ltp",instruments:["NSE:"+t.sym]});const lp=l.data&&l.data["NSE:"+t.sym];if(!lp)throw new Error("no price");t.exit=+lp.last_price;t.pnl=+((t.exit-t.entry)*t.qty).toFixed(2);await saveTrade(t);renderJR();evaluate()}
-  catch(err){b.disabled=false;$("jrNote").textContent="Could not get the exit price: "+err.message}});
+// ---- stop-loss, trailing stop, exits, kill switch
+function slOrder(t,stop){return isOpt(t.ex)?{order_type:"SL",trigger_price:stop,price:Math.max(.05,tick(stop*.95,-1))}:{order_type:"SL-M",trigger_price:stop,market_protection:-1}}
+async function placeStop(t,btn){if(!t)return;if(btn)btn.disabled=true;
+  try{const r=await kite("orders",{mode:"place",exchange:t.ex||"NSE",tradingsymbol:t.sym,transaction_type:"SELL",quantity:t.qty,product:"MIS",...slOrder(t,t.stop),variety:"regular",validity:"DAY",tag:"daytrader-sl"});showRaw(r);
+    t.sl=(r&&(r.order_id||(r.data&&r.data.order_id)||r.approval_id))||"sent";t.slOk=null;await saveTrade(t);
+    $("sendMsg").innerHTML=linkOr(r,"the stop-loss")+". It only protects you once approved; this page then checks it is active at Zerodha.";sentStage=6;evaluate()}
+  catch(err){$("sendMsg").textContent="Stop-loss not sent: "+err.message+". The position is still unprotected."}if(btn)btn.disabled=false}
+async function moveStop(t,ns,btn){ns=tick(ns,-1);if(!(ns>t.stop)){notify(null,"The new stop "+inr(ns)+" is not above the current one.");return}
+  if(t.mode!=="live"){t.stop=ns;await saveTrade(t);evaluate();notify(null,"Stop for "+t.sym+" moved to "+inr(ns)+" (dry run).");return}
+  if(!t.slId){notify(null,"The stop order for "+t.sym+" is not confirmed at Zerodha yet: refresh positions first.",true);return}
+  if(btn)btn.disabled=true;
+  try{const r=await kite("orders",{mode:"modify",order_id:t.slId,variety:"regular",quantity:t.qty,...slOrder(t,ns)});showRaw(r);$("sendMsg").innerHTML=linkOr(r,"the new stop at "+inr(ns))+".";t.stopPending=ns;await saveTrade(t)}
+  catch(err){notify(null,"Stop not moved: "+err.message,true)}if(btn)btn.disabled=false}
+async function cancelSL(sym){const out=[];for(const o of (ords||[]).filter(o=>o.tradingsymbol===sym&&ACTIVE.has(o.status)&&/^SL/.test(o.order_type||""))){try{const r=await kite("orders",{mode:"cancel",order_id:o.order_id,variety:o.variety||"regular"});out.push(linkOr(r,"cancel stop "+o.order_id))}catch(e){out.push("Could not cancel "+esc(o.order_id)+": "+esc(e.message))}}return out}
+async function exitPos(sym,ex,qty,btn){if(!qty)return [];if(btn)btn.disabled=true;const out=[];
+  try{if(!ords)await loadOrders();out.push(...await cancelSL(sym));
+    const r=await kite("orders",{mode:"place",exchange:ex||"NSE",tradingsymbol:sym,transaction_type:qty>0?"SELL":"BUY",quantity:Math.abs(qty),product:"MIS",order_type:"MARKET",market_protection:-1,variety:"regular",validity:"DAY",tag:"daytrader-x"});showRaw(r);out.push(linkOr(r,"exit "+sym))}
+  catch(err){out.push("Exit "+esc(sym)+" not sent: "+esc(err.message))}
+  $("sendMsg").innerHTML=out.join("<br>");if(btn)btn.disabled=false;return out}
+
+$("killBtn").addEventListener("click",async()=>{$("killBox").hidden=false;$("killMsg").textContent="";$("killGo").disabled=true;$("killNo").focus();
+  if(!mcp){$("killBody").innerHTML="Zerodha is not connected here, so only this page's trading can be stopped for today.";$("killGo").textContent="Stop trading for today";$("killGo").disabled=false;return}
+  $("killBody").textContent="Checking your orders and positions at Zerodha…";
+  try{await loadOrders();await loadPos()}catch(e){}
+  const mine=new Set(trades.map(t=>t.sym));const oo=(ords||[]).filter(o=>ACTIVE.has(o.status)&&String(o.tag||"").startsWith("daytrader"));
+  const pp=(pos||[]).filter(r=>r.product==="MIS"&&+r.quantity!==0);
+  $("killBody").innerHTML=`<p>This stops new entries for today, then:</p><ul><li>cancels ${oo.length} open order${oo.length===1?"":"s"} placed from this page${oo.length?": "+oo.map(o=>esc(o.transaction_type+" "+o.quantity+" "+o.tradingsymbol)).join(", "):""}</li><li>closes ${pp.length} open intraday position${pp.length===1?"":"s"} at market${pp.length?": "+pp.map(r=>esc(r.quantity+" "+r.tradingsymbol)+(mine.has(r.tradingsymbol)?"":" (not from this page)")).join(", "):""}</li></ul><p class="small">Each cancel and each exit still needs your approval in Kite. A market exit fills at whatever price is there.</p>`;
+  $("killGo").textContent="Cancel orders and close positions";$("killGo").disabled=false;$("killGo").onclick=async()=>{$("killGo").disabled=true;setHalt(true);evaluate();const out=[];
+    for(const o of oo){try{const r=await kite("orders",{mode:"cancel",order_id:o.order_id,variety:o.variety||"regular"});out.push(linkOr(r,"cancel "+o.tradingsymbol))}catch(e){out.push("Could not cancel "+esc(o.tradingsymbol)+": "+esc(e.message))}}
+    for(const r0 of pp){try{const r=await kite("orders",{mode:"place",exchange:r0.exchange,tradingsymbol:r0.tradingsymbol,transaction_type:+r0.quantity>0?"SELL":"BUY",quantity:Math.abs(+r0.quantity),product:"MIS",order_type:"MARKET",market_protection:-1,variety:"regular",validity:"DAY",tag:"daytrader-x"});out.push(linkOr(r,"close "+r0.tradingsymbol))}catch(e){out.push("Could not close "+esc(r0.tradingsymbol)+": "+esc(e.message))}}
+    $("killMsg").innerHTML="Trading is stopped for today."+(out.length?"<br>"+out.join("<br>"):" Nothing was open at Zerodha.")};
+  if(!$("killGo").dataset.b){$("killGo").dataset.b=1}});
+$("killNo").addEventListener("click",()=>{$("killBox").hidden=true});
+$("killBox").addEventListener("keydown",e=>{if(e.key==="Escape")$("killBox").hidden=true});
+
+// ---- Zerodha: orders, positions, reconcile
+async function loadOrders(){const r=await kite("orders",{mode:"list",limit:500});ords=Array.isArray(r.data)?r.data:(r.data&&r.data.orders)||[];return ords}
+async function loadPos(){const r=await kite("portfolio",{mode:"positions",limit:500});let rows=Array.isArray(r.data)?r.data:(r.data&&(r.data.net||r.data.positions))||[];if(rows.some(x=>x.view))rows=rows.filter(x=>x.view==="net");pos=rows;
+  posPnl=rows.length?rows.reduce((a,x)=>a+Number(x.pnl??x.m2m??0),0):0;renderPos();return pos}
+function renderPos(){if(!pos){return}
+  $("posPnl").textContent=inr(posPnl);$("posPnl").className="big "+(posPnl>0?"up":posPnl<0?"down":"");
+  $("pos").innerHTML=pos.length?pos.map(r=>{const q=+r.quantity;const sl=(ords||[]).find(o=>o.tradingsymbol===r.tradingsymbol&&ACTIVE.has(o.status)&&/^SL/.test(o.order_type||""));const pl=Number(r.pnl??r.m2m??0);
+    return `<tr><td><b>${esc(r.tradingsymbol)}</b> <span class="small">${esc(r.exchange||"")} ${esc(r.product||"")}</span></td><td class="n">${esc(q)}</td><td class="n">${inr(+r.average_price)}</td><td class="n">${inr(+r.last_price)}</td><td class="n ${pl>0?"up":pl<0?"down":""}">${inr(pl)}</td><td>${q===0?'<span class="tag">closed</span>':sl?`<span class="tag g">Stop ${inr(+sl.trigger_price)}</span>`:'<span class="tag r">No stop</span>'}</td></tr>`}).join(""):'<tr><td colspan="6" class="small">No positions today.</td></tr>';
+  $("posNote").textContent="Read from your Kite account at "+hm(ist())+" IST."}
+$("posBtn").addEventListener("click",()=>syncZerodha(true));
+async function syncZerodha(force){if(!mcp)return;if(!force&&!marketOpen()&&pos)return;
+  try{await loadOrders();await loadPos();reconcile()}catch(e){$("posNote").textContent="Could not read Zerodha: "+e.message}}
+function reconcile(){const ch=[];for(const t of todays()){if(t.mode!=="live")continue;let c=false;
+    const buy=(ords||[]).filter(o=>o.tradingsymbol===t.sym&&o.transaction_type==="BUY"&&(o.order_id===t.order||String(o.tag||"")==="daytrader")).pop();
+    if(buy){if(!t.order){t.order=buy.order_id;c=true}if((buy.status==="REJECTED"||buy.status==="CANCELLED")&&!(+buy.filled_quantity>0)){t.status="failed";t.note=(t.note?t.note+" ":"")+"Zerodha: "+(buy.status_message||buy.status);ch.push(t);continue}
+      if(buy.status==="COMPLETE"&&+buy.average_price&&!t.filled){t.filled=true;t.entry=+buy.average_price;t.risk0=+(t.entry-t.stop0).toFixed(2);c=true}}
+    const sls=(ords||[]).filter(o=>o.tradingsymbol===t.sym&&o.transaction_type==="SELL"&&/^SL/.test(o.order_type||""));const act=sls.find(o=>ACTIVE.has(o.status));
+    if(act){if(t.slId!==act.order_id||!t.slOk||+act.trigger_price!==t.stop){t.slId=act.order_id;t.sl=t.sl||act.order_id;t.slOk=true;t.stop=+act.trigger_price||t.stop;delete t.stopPending;c=true}}
+    else if(t.sl&&sls.length&&t.exit==null){const last=sls[sls.length-1];if(last.status!=="COMPLETE"&&t.slOk!==false){t.slOk=false;c=true;notify("slx:"+t.id,"The stop-loss for "+t.sym+" is "+String(last.status).toLowerCase()+" at Zerodha"+(last.status_message?": "+last.status_message:"")+". Place it again.",true)}}
+    const pr=(pos||[]).find(r=>r.tradingsymbol===t.sym);
+    if(pr&&+pr.quantity===0&&t.exit==null&&t.filled){t.exit=+(pr.sell_price||pr.last_price);t.pnl=+Number(pr.pnl??pr.m2m??(t.exit-t.entry)*t.qty).toFixed(2);closeOut(t);c=true}
+    if(c)ch.push(t)}
+  ch.forEach(saveTrade);if(ch.length)evaluate();else renderBanners()}
+function closeOut(t){t.closedAt=hm(ist());t.charges=charges(t.ex||"NSE",t.qty*t.entry,t.qty*t.exit);t.net=+(t.pnl-t.charges).toFixed(2);
+  notify("cl:"+t.id,t.sym+" closed: net "+inr(t.net)+" after charges.",t.net<0);
+  const lim=Number(rules.dayLoss)||0;const net=todays().filter(x=>x.exit!=null).reduce((a,x)=>a+(x.net??x.pnl),0);
+  if(lim&&-net>=lim&&halt!==ymd(ist())){setHalt(true);notify("halt","Daily loss limit reached: trading is stopped for today. Use the kill switch to close anything still open.",true)}}
+
+// ---- journal: today's trades with stop, trail, close and notes
+let openNote=null;
+function renderJR(){const list=todays();const lp=t=>{const pr=(pos||[]).find(r=>r.tradingsymbol===t.sym);return pr?+pr.last_price:live[t.sym]};
+  $("jr").innerHTML=list.map(t=>{const p=lp(t),r0=t.risk0||(t.entry-t.stop0)||0;const acts=[];
+    if(t.exit==null){if(t.mode==="live"&&(!t.sl||t.slOk===false))acts.push(`<button class="stop sm" data-sl="${esc(t.id)}">Place stop</button>`);
+      if(p&&r0>0&&p>=t.entry+r0&&t.stop<t.entry)acts.push(`<button class="ghost sm" data-be="${esc(t.id)}">Stop to entry</button>`);
+      if(p&&r0>0&&p-r0>t.stop+.05&&p>=t.entry+r0)acts.push(`<button class="ghost sm" data-tr="${esc(t.id)}">Trail to ${inr(tick(p-r0,-1))}</button>`);
+      acts.push(`<button class="ghost sm" data-x="${esc(t.id)}">${t.mode==="live"?"Exit at Zerodha":"Close"}</button>`)}
+    acts.push(`<button class="ghost sm" data-n="${esc(t.id)}">${t.note?"Note ✓":"Note"}</button>`);
+    const net=t.net??null;const row=`<tr class="main"><td>${esc(t.time)} <span class="tag ${t.mode==="dry"?"o":"r"}">${t.mode==="dry"?"dry":"live"}</span></td><td><b>${esc(t.sym)}</b><br><span class="small">${esc(SETUPS[t.setup]||"")}</span></td><td class="n">${esc(t.qty)}</td><td class="n">${inr(t.entry)}</td><td class="n">${inr(t.stop)}${t.stopPending?'<br><span class="small">→ '+inr(t.stopPending)+"</span>":""}</td><td class="n ${net>0?"up":net<0?"down":""}">${net==null?(p?'<span class="small">now '+inr((p-t.entry)*t.qty)+"</span>":"open"):inr(net)}</td></tr><tr class="act"><td colspan="6"><div class="acts">${acts.join("")}</div></td></tr>`;
+    const note=openNote===t.id?`<tr class="note"><td colspan="6"><label>What happened, and why<textarea id="nt">${esc(t.note||"")}</textarea></label><div class="row" style="margin-top:8px"><label>Followed my rules?<select id="nf"><option value="">Not said</option><option value="yes"${t.followed==="yes"?" selected":""}>Yes</option><option value="no"${t.followed==="no"?" selected":""}>No</option></select></label><button class="sm" data-ns="${esc(t.id)}">Save note</button>${sample?`<button type="button" class="ghost sm" data-ai="${esc(t.id)}">Write with AI</button>`:""}</div></td></tr>`:"";
+    return row+note}).join("");
+  const closed=list.filter(t=>t.exit!=null),net=closed.reduce((a,t)=>a+(t.net??t.pnl),0);
+  $("jrNote").textContent=list.length?"Closed net P&L today "+inr(net)+" after estimated charges.":"No trades recorded today.";
+  const used=dayUsed();$("dayRisk").textContent=list.length+" of "+rules.trades+" trades · "+inr(used,0)+" of ₹"+rules.dayLoss+" risk";
+  const pct=rules.dayLoss?Math.min(100,used/rules.dayLoss*100):0;$("riskFill").style.width=pct+"%";$("riskFill").style.background=pct>=80?"var(--red)":"var(--amber)";renderReview()}
+$("jr").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.sl||b.dataset.be||b.dataset.tr||b.dataset.x||b.dataset.n||b.dataset.ns||b.dataset.ai;const t=trades.find(x=>x.id===id);if(!t)return;
+  if(b.dataset.sl)return placeStop(t,b);
+  if(b.dataset.be)return moveStop(t,t.entry,b);
+  if(b.dataset.tr){const pr=(pos||[]).find(r=>r.tradingsymbol===t.sym);const p=pr?+pr.last_price:live[t.sym];return moveStop(t,p-(t.risk0||t.entry-t.stop0),b)}
+  if(b.dataset.n){openNote=openNote===t.id?null:t.id;renderJR();if(openNote)$("nt").focus();return}
+  if(b.dataset.ai)return aiNote(t,b);
+  if(b.dataset.ns){t.note=$("nt").value.trim();t.followed=$("nf").value;openNote=null;await saveTrade(t);renderJR();return}
+  if(b.dataset.x){if(t.mode==="live"){const pr=(pos||[]).find(r=>r.tradingsymbol===t.sym);return exitPos(t.sym,t.ex,pr?+pr.quantity:t.qty,b)}
+    b.disabled=true;try{const lp=await ltp((t.ex||"NSE")+":"+t.sym);t.exit=+lp.last_price;t.pnl=+((t.exit-t.entry)*t.qty).toFixed(2);closeOut(t);await saveTrade(t);evaluate()}catch(err){b.disabled=false;$("jrNote").textContent="Could not get the exit price: "+err.message}}});
+
+// live prices for open trades: alerts near the stop or at the target
+async function priceOpen(){const o=openToday();if(!o.length||!mcp)return;try{const q=await ltps([...new Set(o.map(t=>(t.ex||"NSE")+":"+t.sym))]);
+  for(const t of o){const d=q[(t.ex||"NSE")+":"+t.sym];if(!d)continue;const p=+d.last_price;live[t.sym]=p;const r0=t.risk0||t.entry-t.stop0;
+    if(p>=t.target)notify("tg:"+t.id,t.sym+" reached the target "+inr(t.target)+": sell or trail the stop.");
+    else if(r0>0&&p<=t.stop+.25*r0&&p>t.stop)notify("ns:"+t.id+Math.round(t.stop*20),t.sym+" is near its stop "+inr(t.stop)+" (now "+inr(p)+").",true)}renderJR()}catch(e){}}
+
+// ---- review: stats, equity curve, by setup and hour, CSV
+function closedAll(){return trades.filter(t=>t.exit!=null&&t.status!=="failed")}
+function bars(el,map){const e=Object.entries(map);const mx=Math.max(1,...e.map(([,v])=>Math.abs(v)));$(el).innerHTML=e.length?e.map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${(Math.abs(v)/mx*100).toFixed(1)}%;background:${v>=0?"var(--green)":"var(--red)"}"></i><span class="v ${v>=0?"up":"down"}">${inr(v,0)}</span></div>`).join(""):'<p class="small">No closed trades yet.</p>'}
+function renderReview(){const c=closedAll(),n=c.length,nt=t=>t.net??t.pnl;const w=c.filter(t=>nt(t)>0),l=c.filter(t=>nt(t)<=0);
+  const sum=a=>a.reduce((s,t)=>s+nt(t),0),aw=w.length?sum(w)/w.length:0,al=l.length?sum(l)/l.length:0;const fol=c.filter(t=>t.followed);
+  $("stats").innerHTML=[["Closed trades",n],["Win rate",n?(w.length/n*100).toFixed(0)+"%":"–"],["Average win",inr(aw,0)],["Average loss",inr(al,0)],["Expectancy a trade",n?inr(sum(c)/n,0):"–"],["Net P&L",inr(sum(c),0)],["Charges paid",inr(c.reduce((s,t)=>s+(t.charges||0),0),0)],["Followed my rules",fol.length?(fol.filter(t=>t.followed==="yes").length/fol.length*100).toFixed(0)+"%":"–"]].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join("");
+  const bs={},bh={},bd={};for(const t of c){const s=SETUPS[t.setup]||"Earlier trades";bs[s]=(bs[s]||0)+nt(t);const h=String(t.time||"").slice(0,2)+":00";bh[h]=(bh[h]||0)+nt(t);bd[t.date]=(bd[t.date]||0)+nt(t)}
+  const acc=accBy(c);$("acc").innerHTML=Object.keys(acc).length?Object.entries(acc).sort((x,y)=>y[1].n-x[1].n).map(([k,a])=>`<tr><td><b>${esc(k)}</b></td><td class="n">${a.n}</td><td class="n">${(a.w/a.n*100).toFixed(0)}%</td><td class="n up">${a.w?inr(a.ws/a.w,0):"–"}</td><td class="n down">${a.l?inr(a.ls/a.l,0):"–"}</td><td class="n ${a.net>=0?"up":"down"}">${inr(a.net/a.n,0)}</td><td class="n">${a.live}</td></tr>`).join(""):'<tr><td colspan="7" class="small">No closed trades yet.</td></tr>';
+  bars("bySetup",bs);bars("byHour",Object.fromEntries(Object.entries(bh).sort()));drawEq(bd);
+  $("revNote").textContent=n?"Includes "+c.filter(t=>t.mode==="dry").length+" dry-run trades. Charges are estimates from Zerodha's published rates. A handful of trades says little: look again after 30 or more.":"Stats appear once you close trades. Dry runs count too, so you can test your process first."}
+function drawEq(bd){const svg=$("eq"),W=svg.clientWidth||500,H=200,P=30;const d=Object.keys(bd).sort();if(!d.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="var(--mute)">No closed trades yet</text>`;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);return}
+  let run=0;const pts=[0,...d.map(k=>run+=bd[k])];const hi=Math.max(0,...pts),lo=Math.min(0,...pts),y=v=>10+(hi-v)/((hi-lo)||1)*(H-20-P/2),x=i=>P+i*(W-P-10)/Math.max(pts.length-1,1);
+  const end=pts[pts.length-1];svg.innerHTML=`<line x1="${P}" x2="${W-10}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><text x="4" y="${y(0)+4}" font-size="11" fill="var(--mute)">₹0</text><polyline points="${pts.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ")}" fill="none" stroke="${end>=0?"var(--green)":"var(--red)"}" stroke-width="2.5"/><text x="${W-12}" y="${y(end)-8}" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink)">${esc(inr(end,0))}</text><text x="${P}" y="${H-6}" font-size="11" fill="var(--mute)">${esc(d[0])}</text><text x="${W-10}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mute)">${esc(d[d.length-1])}</text>`;svg.setAttribute("viewBox",`0 0 ${W} ${H}`)}
+const eqRO=new ResizeObserver(()=>renderReview());eqRO.observe($("eq"));
+function csv(){const h=["date","time","mode","kind","setup","instrument","exchange","qty","entry","stop","target","exit","gross_pnl","charges","net_pnl","followed_rules","note"];const q=v=>{const s=v==null?"":String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  return [h.join(","),...trades.filter(t=>t.status!=="failed").map(t=>[t.date,t.time,t.mode,t.kind||"stock",t.setup||"",t.sym,t.ex||"NSE",t.qty,t.entry,t.stop,t.target,t.exit,t.pnl,t.charges,t.net,t.followed,t.note].map(q).join(","))].join("\n")}
+$("csvBtn").addEventListener("click",async()=>{try{if(!dl)throw new Error("downloads are not available here");await dl.save({filename:"day-trades-"+ymd(ist())+".csv",data:csv()});$("revNote").textContent="CSV saved."}catch(e){$("revNote").textContent="Could not download ("+e.message+"). Use Copy CSV and paste it into a sheet."}});
+$("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(csv());$("revNote").textContent="CSV copied: paste it into Google Sheets or Excel."}catch(e){$("revNote").textContent="Copy was refused by the browser."}});
+
+// ---- backtest: the chosen setup on the last 60 sessions
+async function hist90(token,end){const k=token+":"+end;if(histCache[k])return histCache[k];
+  const h=await kite("market",{mode:"historical",instrument_token:token,interval:"5minute",from_date:shiftDay(end,-90)+" 09:15:00",to_date:shiftDay(end,-1)+" 15:30:00"});
+  const days={};for(const b of h.data||[]){const d=String(b.date).slice(0,10);if(d>=end)continue;(days[d]=days[d]||[]).push({t:String(b.date).slice(11,16),o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+b.volume||0})}return histCache[k]=days}
+function btCalc(days,setup,idx,R,stopM){const keys=Object.keys(days).sort().filter(d=>days[d].length>=70);const res=[];
+  for(let k=1;k<keys.length;k++){const bs=days[keys[k]],pb=days[keys[k-1]];const prev={h:Math.max(...pb.map(b=>b.h)),l:Math.min(...pb.map(b=>b.l))};
+    const d=detect(bs,setup,idx,prev,rules.to);if(d.state!=="trig")continue;if(filt(d,bs,idx).some(x=>x[0]===false))continue;if(rules.skipOpen==="on"&&d.b.t<"09:45")continue;
+    const up=d.dir==="up",e2=d.b.c,st=stopFor(setup,d,bs,stopM),risk=Math.abs(e2-st);if(!(risk>0))continue;const tg=up?e2+R*risk:e2-R*risk;let r=null;
+    for(let i=d.i+1;i<bs.length&&bs[i].t<rules.flat;i++){const b=bs[i];if(up?b.l<=st:b.h>=st){r=-1;break}if(up?b.h>=tg:b.l<=tg){r=R;break}}
+    if(r==null){const last=bs.filter(b=>b.t<rules.flat).pop();r=((last.c-e2)/risk)*(up?1:-1)}res.push({d:keys[k],r,dir:d.dir})}
+  const n=res.length,w=res.filter(x=>x.r>0).length,tot=res.reduce((a,x)=>a+x.r,0);
+  return {res,sessions:Math.max(0,keys.length-1),n,w,winRate:n?w/n*100:null,avgR:n?tot/n:null,totR:tot}}
+async function ensureBt(p){if(!p||!p.entry||!p.token||!mcp)return;const R=Number($("tgtM").value),stopM=$("stopM").value;const key=[p.token,p.day,p.setup,R,stopM,rules.fVol,rules.fVwap,rules.skipOpen,rules.to,rules.flat].join("|");
+  if(btCache[key]){p.bt=btCache[key];evaluate();return}p.bt="loading";evaluate();
+  try{const days=await hist90(p.token,p.day);const r=btCalc(days,p.setup,p.kind!=="stock",R,stopM);btCache[key]=r;if(plan===p){p.bt=r;evaluate()}}
+  catch(e){if(plan===p){p.bt={error:e.message};evaluate()}}}
+$("btBtn").addEventListener("click",async()=>{const idx=IDX[kind];const name=idx?idx.name:$("sym").value.trim().toUpperCase();const setup=$("setupSel").value,R=Number($("tgtM").value),stopM=$("stopM").value;
+  const box=$("btBox");box.hidden=false;box.innerHTML=`<h3>Backtest: ${esc(SETUPS[setup])} on ${esc(name)}</h3><p class="small">Loading about 60 sessions of 5-minute candles…</p>`;$("btBtn").disabled=true;
+  try{const row=await ltp(idx?idx.spot:"NSE:"+name);const end=$("day").value||lastSession();
+    const b=btCalc(await hist90(row.instrument_token,end),setup,!!idx,R,stopM);const {res,n,totR:tot}=b;const mx=Math.max(R,1,...res.map(x=>Math.abs(x.r)));
+    btSum={instrument:name,setup:SETUPS[setup],sessions:b.sessions,signals:n,winRate:n?+b.winRate.toFixed(0):null,avgR:n?+b.avgR.toFixed(2):null,totalR:+tot.toFixed(1),target:R+"R",note:idx?"index moves, not premiums":"stock price"};
+    box.innerHTML=`<h3>Backtest: ${esc(SETUPS[setup])} on ${esc(name)}</h3><p class="small">${b.sessions} sessions before ${esc(end)}, entry at the signal bar's close, stop ${esc(setup==="orb"||setup==="retest"?(stopM==="mid"?"at the range midpoint":"at the range edge"):"beyond the signal bars")}, target ${R}R, out by ${esc(rules.flat)}. A candle that touches both counts as the stop.${idx?" Options are tested on the index's own moves, not on premiums.":""} Your filters and skips are applied. Before charges.</p>
+      <div class="btstats"><div><span class="small">Signals</span><b>${n}</b></div><div><span class="small">Win rate</span><b>${n?b.winRate.toFixed(0)+"%":"–"}</b></div><div><span class="small">Average R</span><b class="${tot>=0?"up":"down"}">${n?b.avgR.toFixed(2):"–"}</b></div><div><span class="small">Total R</span><b class="${tot>=0?"up":"down"}">${tot.toFixed(1)}</b></div></div>
+      <div class="rbars" aria-label="Result of each signal in R">${res.map(x=>`<i title="${esc(x.d)} ${x.r.toFixed(2)}R" style="height:${(Math.abs(x.r)/mx*100).toFixed(0)}%;background:${x.r>=0?"var(--green)":"var(--red)"};align-self:${x.r>=0?"flex-end":"flex-start"}"></i>`).join("")}</div>
+      <p class="small">${n<15?"Under 15 signals: too few to trust either way.":b.avgR>0.1?"A small positive edge on this sample, before charges. Past results do not repeat reliably.":"No clear edge on this sample."}</p>`}
+  catch(err){box.innerHTML=`<h3>Backtest</h3><p class="small">Could not run: ${esc(err.message)}</p>`}$("btBtn").disabled=false});
+
+// ---- multi-watch
+function watchList(){return String(rules.watch||"").split(/[\s,]+/).map(s=>s.trim().toUpperCase()).filter(Boolean).slice(0,8)}
+function renderWatch(){const L=watchList();if(!watchRows.length||watchRows.map(w=>w.s).join()!==L.join())watchRows=L.map(s=>({s,st:"Not scanned yet",lp:null}));
+  $("watch").innerHTML=watchRows.length?watchRows.map(w=>`<tr class="pick" tabindex="0" data-w="${esc(w.s)}"><td><b>${esc(IDX[w.s]?IDX[w.s].name:w.s)}</b></td><td>${w.trig?`<span class="tag ${w.score!=null&&w.score<(Number(rules.minScore)||0)?"":w.up?"g":"r"}">${esc(w.st)}</span>`:esc(w.st)}</td><td class="n">${w.lp?w.lp.toFixed(2):"–"}</td></tr>`).join(""):'<tr><td colspan="3" class="small">Add symbols in Your rules.</td></tr>'}
+async function scanWatch(){if(!mcp)return;const setup=$("setupSel").value,day=ymd(ist()),now=hm(ist());$("watchBtn").disabled=true;
+  try{const ids=watchRows.map(w=>IDX[w.s]?IDX[w.s].spot:"NSE:"+w.s);const q=await ltps(ids);
+    for(let i=0;i<watchRows.length;i++){const w=watchRows[i],d0=q[ids[i]];if(!d0){w.st="Unknown symbol";continue}w.lp=+d0.last_price;
+      try{const h=await kite("market",{mode:"historical",instrument_token:d0.instrument_token,interval:"5minute",from_date:day+" 09:15:00",to_date:day+" 15:30:00"});
+        const bs=(h.data||[]).map(b=>({t:String(b.date).slice(11,16),o:+b.open,h:+b.high,l:+b.low,c:+b.close,v:+b.volume||0})).filter(b=>addMin(b.t,5)<=now);
+        const di=await dayInfo(d0.instrument_token,day);const d=detect(bs,setup,!!IDX[w.s],di?di.prev:null,rules.to);
+        w.trig=d.state==="trig";w.up=w.trig&&d.dir==="up";w.score=null;
+        if(w.trig){const Q=quality({kind:IDX[w.s]?w.s:"stock",entry:{idx:!!IDX[w.s],dir:w.up?"CE":"PE"},d,done:bs,di},true);w.score=Q?Q.score:null}
+        w.st=d.state==="norange"?"No opening range yet":w.trig?(w.up?"Up":"Down")+" at "+d.b.t+(w.score!=null?" · quality "+w.score:""):"Waiting";
+        if(w.trig&&w.score!=null&&w.score>=(Number(rules.minScore)||0)&&!(rules.skipOpen==="on"&&d.b.t<"09:45"))notify("w:"+w.s+d.b.t,(IDX[w.s]?IDX[w.s].name:w.s)+": "+SETUPS[setup]+" "+(w.up?"up":"down")+" at "+d.b.t+", quality "+w.score+" (before the backtest)")}catch(e){w.st="Could not load"}}
+    $("watchNote").textContent="Scanned for "+SETUPS[setup].toLowerCase()+" at "+now+" IST. Tap a row to plan it."}
+  catch(e){$("watchNote").textContent="Scan failed: "+e.message}renderWatch();$("watchBtn").disabled=false}
+$("watchBtn").addEventListener("click",scanWatch);
+$("watch").addEventListener("click",e=>{const r=e.target.closest("tr[data-w]");if(!r)return;const s=r.dataset.w;if(IDX[s])setKind(s);else{setKind("stock");$("sym").value=s}$("day").value=ymd(ist());$("loadForm").requestSubmit();$("loadForm").scrollIntoView({behavior:"smooth",block:"center"})});
+
+// ---- the loop: every 20 seconds while the market is open
+async function refreshLive(){if(!mcp)return;
+  if(marketOpen()){const slot=hm(ist()).slice(0,4)+(Number(hm(ist())[4])>=5?"5":"0");if(slot!==lastSlot&&hm(ist())>="09:30"){lastSlot=slot;scanWatch()}
+    if(chain&&kind!=="stock")priceChain();
+    const p=plan;if(p&&p.today&&p.kind==="stock"){try{const r=await ltp("NSE:"+p.sym);if(plan===p){p.live=+r.last_price}}catch(e){}}
+    await syncZerodha();await priceOpen()}
+  evaluate()}
+
+// ---- desktop app
+function drawIcon(){const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");g.fillStyle="#0e1116";g.beginPath();g.roundRect(0,0,256,256,56);g.fill();
+  g.fillStyle="#e6261f";g.fillRect(64,96,44,96);g.fillRect(83,60,6,168);g.fillStyle="#00a05a";g.fillRect(148,60,44,104);g.fillRect(167,32,6,160);return c.toDataURL("image/png")}
+async function setupDesktop(){try{desk=window.claude?await window.claude.use("desktop"):null}catch(e){desk=null}
+  if(desk&&desk.app){desk.app.dock.setIcon(drawIcon()).catch(()=>{});return}
+  const st=desk&&desk.install?await desk.install.state().catch(()=>"unavailable"):"unavailable";
+  if(st==="available"||(st==="installed"&&desk.install.open)){$("appBtn").hidden=false;$("appBtn").textContent=st==="installed"?"Open app":"Install as app";
+    $("appBtn").onclick=()=>desk.install[st==="installed"?"open":"request"]().then(r=>{if(r==="installed"){$("appBtn").textContent="Installed"}}).catch(()=>{})}}
+
+// ---- AI desk (Claude, on the viewer's own account)
+const r2=v=>v==null||isNaN(v)?null:+Number(v).toFixed(2);
+function ctx(){const now=ist();const c=closedAll(),nt=t=>t.net??t.pnl;
+  const idxs={};for(const [k,x] of Object.entries(IDX)){const d=wlq[x.spot];if(d)idxs[x.name]={last:r2(d.last_price),changePct:d.ohlc&&d.ohlc.close?r2((d.last_price-d.ohlc.close)/d.ohlc.close*100):null}}
+  const checks=[...document.querySelectorAll("#checks li")].map(li=>li.textContent.replace(/^(PASS|BLOCK|N\/A)/,"$1: "));
+  let pl=null;if(plan){const z=plan.z,o=plan.opt;pl={instrument:plan.kind==="stock"?plan.sym:IDX[plan.kind].name,session:plan.day,isToday:plan.today,setup:SETUPS[plan.setup],status:plan.state,openingRange:plan.or,previousDay:plan.prev||null,vwapNow:plan.vw&&plan.vw.length?r2(plan.vw[plan.vw.length-1]):null,lastBars:(plan.done||[]).slice(-8).map(b=>[b.t,r2(b.o),r2(b.h),r2(b.l),r2(b.c),b.v]),
+    signal:plan.entry?{direction:plan.entry.idx?plan.entry.dir:"long",barTime:plan.entry.bar,price:r2(plan.entry.e)}:null,
+    option:o?{symbol:o.sym,strike:o.strike,type:o.dir,expiry:o.expiry,premium:o.prem,bid:o.bid,ask:o.ask,lot:o.lot,iv:o.iv?r2(o.iv*100):null,delta:o.g?r2(o.g.delta):null,thetaPerUnitPerDay:o.g?r2(o.g.theta):null,pickedByUser:o.picked}:null,
+    sizing:z&&plan.entry?{entry:r2(z.ref),limit:r2(z.limitPx),stop:r2(z.stop),target:r2(z.target),qty:z.qty,lots:z.lots,cost:r2(z.cost),charges:z.charges,maxLossWithCharges:z.maxLoss,limit_rule:z.limit,rewardRisk:z.rr}:null,
+    quality:(()=>{const Q=quality(plan);return Q?{score:Q.score,minimum:rules.minScore,parts:Q.parts.map(x=>({part:x.k,points:x.pts,max:x.max,why:x.txt}))}:null})(),
+    backtest:plan.bt&&plan.bt!=="loading"&&!plan.bt.error?{sessions:plan.bt.sessions,signals:plan.bt.n,winRatePct:plan.bt.winRate!=null?+plan.bt.winRate.toFixed(0):null,avgR:plan.bt.avgR!=null?+plan.bt.avgR.toFixed(2):null}:null,
+    verdict:$("verdict").textContent,checks}}
+  let ch=null;if(chain&&chain.win){const T=yearsTo(chain.expiry);ch={underlying:IDX[chain.u].name,spot:r2(chain.spot),expiry:chain.expiry,lot:chain.rows[0]?+chain.rows[0].ce.lot_size:null,strikes:chain.win.map(r=>{const a=legInfo(chain,r,true),b=legInfo(chain,r,false);return {k:r.strike,ce:[a.q.lp??null,a.q.oi??null,a.iv?r2(a.iv*100):null,a.g?r2(a.g.delta):null],pe:[b.q.lp??null,b.q.oi??null,b.iv?r2(b.iv*100):null,b.g?r2(b.g.delta):null]}}),columns:"each side = [premium, openInterest, ivPct, delta]",yearsToExpiry:r2(T)}}
+  const bySetup={};for(const t of c){const k=SETUPS[t.setup]||"other";bySetup[k]=bySetup[k]||{n:0,net:0,wins:0};bySetup[k].n++;bySetup[k].net=r2(bySetup[k].net+nt(t));if(nt(t)>0)bySetup[k].wins++}
+  return {timeIST:ymd(now)+" "+hm(now),marketOpen:marketOpen(),mode:rules.mode,
+    rules:{budget:rules.budget,maxLossStock:rules.maxLoss,maxLossOption:rules.optMaxLoss,dailyLossLimit:rules.dayLoss,tradesPerDay:rules.trades,minRewardRisk:rules.rr,entryWindow:rules.from+"-"+rules.to,flatBy:rules.flat,optionStopPct:rules.optStop,maxSpreadPct:rules.maxSpread,coolDown:rules.coolLosses+" losses -> "+rules.coolMins+" min",volumeFilter:rules.fVol,vwapFilter:rules.fVwap},
+    indices:idxs,indiaVix:vix?{last:vix.lp,change:r2(vix.ch)}:null,plan:pl,optionChain:ch,
+    zerodhaPositions:pos?pos.map(r=>({symbol:r.tradingsymbol,qty:+r.quantity,avg:r2(+r.average_price),last:r2(+r.last_price),pnl:r2(Number(r.pnl??r.m2m??0))})):null,zerodhaDayPnl:r2(posPnl),
+    tradesToday:todays().map(t=>({time:t.time,mode:t.mode,symbol:t.sym,qty:t.qty,entry:t.entry,stop:t.stop,target:t.target,exit:t.exit,net:t.net??null,stopAtZerodha:t.mode==="live"?(t.slOk===true?"active":t.sl?"sent, not confirmed":"none"):"dry run"})),
+    haltedToday:halt===ymd(now),coolDownUntil:coolUntil(),
+    journal:{closedTrades:c.length,winRatePct:c.length?r2(c.filter(t=>nt(t)>0).length/c.length*100):null,netTotal:r2(c.reduce((a,t)=>a+nt(t),0)),chargesTotal:r2(c.reduce((a,t)=>a+(t.charges||0),0)),bySetup,
+      recent:c.slice(-25).map(t=>({date:t.date,time:t.time,setup:SETUPS[t.setup]||"",symbol:t.sym,mode:t.mode,net:t.net??t.pnl,followedRules:t.followed||null,note:(t.note||"").slice(0,200)}))},
+    multiWatch:watchRows.map(w=>({symbol:w.s,status:w.st,last:w.lp})),lastBacktest:btSum}}
+function aiRules(){const L=$("aiLang").value;return `You are the AI assistant inside "NSE day trader", the user's personal intraday trading desk for India's NSE and BSE, connected to their Zerodha account. Use ONLY the page data given; if something you need is missing, say so. You cannot see news or anything outside this data: never invent prices, news or levels. Do not tell the user to buy or sell, and do not give your own targets or tips: explain what the data shows, what supports or contradicts the idea, the risks, and what would prove it wrong. The user decides. Most day traders and option buyers lose money; say so briefly when it matters, not in every answer. This is not financial advice. Write in ${L}${L==="Hinglish"?" (Hindi in Latin script, mixed with English trading words)":""}. Plain text only: short paragraphs and lines starting with "- ", no markdown symbols such as ** or #. Use ₹ for rupees. Keep answers under about 250 words unless the user asks for more.`}
+function aiErr(e){const m={not_granted:"Claude was not allowed for this page. Reload and choose Allow to use the AI desk.",sampling_disabled:"Claude is not available for this account.",rate_limited:"Too many AI requests, or your Claude usage limit is reached. Try again a bit later.",session_expired:"Sign in to Claude again.",refused:"Claude declined this question. Try asking it differently.",prompt_too_large:"Too much data for one question."};return m[e&&e.code]||"The AI could not answer ("+(e&&e.code||"error")+"). Try again."}
+function aiOff(e){if(e&&["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)){sample=null;["aiBrief","aiReview","aiCoach","aiSend"].forEach(i=>$(i).disabled=true);$("aiTradeBtn").hidden=true}}
+const AIJOBS={
+  brief:["Market brief","Give me a short market brief for intraday trading right now: how the indices and India VIX are doing, what the option chain's open interest and put-call ratio suggest, which multi-watch symbols have triggered, and what to be careful about today given my rules, positions and today's trades. If the market is closed, say what the data shows as of the last close."],
+  review:["Trade review","Review the current trade plan and its risk check. Explain the setup in simple words; what in the data supports it and what argues against it (range size, VWAP, volume, time of day, India VIX, and for options the strike, delta, time decay, IV and spread); what would prove it wrong; and whether the size fits my rules after charges. Point out any BLOCK and what it means. End with 3 short questions I should answer honestly before I type yes."],
+  coach:["Journal coach","Act as my trading coach using my journal: patterns in wins and losses by setup and by hour, how often I followed my rules and how that changed results, how much charges cost me, and repeated mistakes in my notes. Give 3 concrete process rules to try next week. If there are fewer than 10 closed trades, say the sample is too small to judge results and focus on process."]};
+async function runAI(job){if(!sample){$("aiOut").textContent="The AI desk needs this page open on claude.ai or in the Claude app.";return}
+  if(job==="review"&&!(plan&&plan.entry)){$("aiTitle").textContent="Trade review";$("aiOut").textContent="Load candles first: there is no trade signal to review yet.";return}
+  const [title,ask]=AIJOBS[job];if(aiCtl)aiCtl.abort();aiCtl=new AbortController();$("aiTitle").textContent=title;$("aiOut").textContent="Thinking…";$("aiStop").hidden=false;
+  ["aiBrief","aiReview","aiCoach"].forEach(i=>$(i).disabled=true);
+  try{const {truncated}=await sample(aiRules()+"\n\nTASK: "+ask+"\n\nPAGE DATA (JSON):\n"+JSON.stringify(ctx()),{signal:aiCtl.signal,cache:false,modelTier:job==="coach"?"complex":"default",onText:({text})=>{$("aiOut").textContent=text}});if(truncated)$("aiOut").textContent+="\n\n(Cut short.)"}
+  catch(e){if(e.code!=="cancelled"){$("aiOut").textContent=(e.text?e.text+"\n\n":"")+aiErr(e);aiOff(e)}}
+  $("aiStop").hidden=true;["aiBrief","aiReview","aiCoach"].forEach(i=>$(i).disabled=!sample)}
+$("aiBrief").addEventListener("click",()=>runAI("brief"));
+$("aiReview").addEventListener("click",()=>runAI("review"));
+$("aiCoach").addEventListener("click",()=>runAI("coach"));
+$("aiStop").addEventListener("click",()=>{if(aiCtl)aiCtl.abort()});
+$("aiTradeBtn").addEventListener("click",()=>{$("aiDesk").scrollIntoView({behavior:"smooth",block:"start"});runAI("review")});
+function renderChat(){$("aiChat").innerHTML=chatTurns.map(t=>`<div class="${t.role==="user"?"me":"bot"}">${esc(t.content)}</div>`).join("");$("aiChat").scrollTop=1e6}
+async function ask(q){if(!q||!sample)return;chatTurns.push({role:"user",content:q});chatTurns=chatTurns.slice(-12);while(chatTurns.length&&chatTurns[0].role!=="user")chatTurns.shift();renderChat();
+  const bub=document.createElement("div");bub.className="bot";bub.textContent="Thinking…";$("aiChat").append(bub);$("aiSend").disabled=true;if(aiCtl)aiCtl.abort();aiCtl=new AbortController();
+  try{const {text}=await sample([{role:"user",content:aiRules()+"\n\nPAGE DATA (JSON), as of now:\n"+JSON.stringify(ctx())+"\n\nThe user's questions follow."},...chatTurns],{signal:aiCtl.signal,cache:false,onText:({text})=>{bub.textContent=text;$("aiChat").scrollTop=1e6}});chatTurns.push({role:"assistant",content:text})}
+  catch(e){if(e.code!=="cancelled"){bub.textContent=(e.text?e.text+"\n\n":"")+aiErr(e);aiOff(e)}else bub.textContent=e.text||"Stopped."}
+  $("aiSend").disabled=!sample}
+$("aiForm").addEventListener("submit",e=>{e.preventDefault();const q=$("aiQ").value.trim();$("aiQ").value="";ask(q)});
+$("aiSugg").addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(b)ask(b.dataset.q)});
+$("aiClear").addEventListener("click",()=>{chatTurns=[];renderChat()});
+async function aiNote(t,btn){if(!sample)return;btn.disabled=true;const box=$("nt");const was=box.value;box.value="Writing…";
+  try{const {text}=await sample(aiRules()+"\n\nTASK: Draft a short, honest journal note (3 to 5 lines, first person, as the trader) for this trade: what the setup was, how it was managed, the result after charges, and one lesson. Use only the data. If the user already wrote something, keep their points.\n\nUSER'S DRAFT: "+(was||"(none)")+"\n\nTRADE: "+JSON.stringify({date:t.date,time:t.time,setup:SETUPS[t.setup]||"",symbol:t.sym,mode:t.mode,qty:t.qty,entry:t.entry,stopAtEntry:t.stop0,stopNow:t.stop,target:t.target,exit:t.exit,closedAt:t.closedAt,gross:t.pnl,charges:t.charges,net:t.net,followedRules:$("nf").value||null}),{modelTier:"quick",cache:false,onText:({text})=>{box.value=text}});box.value=text.trim()}
+  catch(e){box.value=was;notify(null,aiErr(e));aiOff(e)}btn.disabled=false}
+
+// ---- premium movers: every strike, and the premiums rising fastest
+const MVU=["NIFTY","BANKNIFTY","FINNIFTY","MIDCPNIFTY","SENSEX"];
+const MVSPOT={NIFTY:"NSE:NIFTY 50",BANKNIFTY:"NSE:NIFTY BANK",FINNIFTY:"NSE:NIFTY FIN SERVICE",MIDCPNIFTY:"NSE:NIFTY MID SELECT",SENSEX:"BSE:SENSEX"};
+let mv={u:"NIFTY",exp:"",ex:"NFO",rows:[],spot:"",q:{},hist:{},lot:{},busy:false,tok:0,rankSet:false};
+const mvNum=v=>v==null||isNaN(v)?"–":Number(v).toLocaleString("en-IN");
+const mvPct=v=>v==null||!isFinite(v)?"–":(v>0?"+":"")+v.toFixed(1)+"%";
+const mvCls=v=>v>0?"up":v<0?"down":"";
+function mvUnders(){$("mvU").innerHTML=MVU.map(u=>`<button type="button" class="ghost sm" aria-pressed="${u===mv.u}" data-u="${u}">${u}</button>`).join("")}
+$("mvU").addEventListener("click",e=>{const b=e.target.closest("button[data-u]");if(b){mv.u=b.dataset.u;$("mvOther").value="";mvLoad()}});
+$("mvForm").addEventListener("submit",e=>{e.preventDefault();const u=$("mvOther").value.trim().toUpperCase();if(u){mv.u=u;mvLoad()}});
+$("mvExp").addEventListener("change",()=>{mv.exp=$("mvExp").value;mvLoad(true)});
+$("mvSplit").addEventListener("change",()=>mvRender());
+$("mvRank").addEventListener("change",()=>{mv.rankSet=true;mvRender()});
+$("mvRefresh").addEventListener("click",()=>mvRefresh(true));
+$("mvAtm").addEventListener("click",()=>mvToAtm());
+function mvToAtm(){const a=document.querySelector("#mvChain tr.atm"),box=$("mvBox");if(a)box.scrollTop+=a.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/2}
+async function mvLoad(keepExp){if(!mcp){$("mvSpotNote").textContent="Zerodha is not connected to this page.";return}mvUnders();const tok=++mv.tok;$("mvSpotNote").textContent="Loading the "+mv.u+" option chain…";
+  if(!mv.rankSet)$("mvRank").value=marketOpen()?"m5":"day";
+  try{const ex=/^(SENSEX|BANKEX)$/.test(mv.u)?"BFO":"NFO";const inp={mode:"option_chain",underlying:mv.u,exchange:ex,limit:500};if(keepExp&&mv.exp)inp.expiry=mv.exp;
+    const d=(await kite("market",inp)).data||{};if(tok!==mv.tok)return;const today=ymd(ist());
+    const id=leg=>leg&&leg.tradingsymbol?ex+":"+leg.tradingsymbol:null;
+    mv.ex=ex;mv.exp=d.expiry;mv.spot=MVSPOT[mv.u]||(d.underlying&&d.underlying.id)||("NSE:"+mv.u);
+    $("mvExp").innerHTML=(d.expiries||[d.expiry]).filter(Boolean).slice(0,10).map(x=>`<option value="${esc(x)}"${x===d.expiry?" selected":""}>${esc(x)}${x===today?" (today)":""}</option>`).join("");
+    mv.rows=(d.strikes||[]).map(s=>({k:+s.strike,ce:id(s.call),pe:id(s.put)})).filter(r=>r.ce||r.pe).sort((a,b)=>a.k-b.k);mv.lot={};
+    (d.strikes||[]).forEach(s=>{if(s.call)mv.lot[id(s.call)]=+s.call.lot_size||1;if(s.put)mv.lot[id(s.put)]=+s.put.lot_size||1});
+    if(!mv.rows.length)throw new Error("no strikes came back");
+    mv.q={};mv.hist={};await mvRefresh(true,true)}
+  catch(err){if(tok!==mv.tok)return;$("mvSpotNote").textContent="Could not load "+mv.u+": "+err.message;mv.rows=[];mvRender()}}
+async function mvRefresh(force,first){if(!mcp||!mv.rows.length||(mv.busy&&!force))return;mv.busy=true;$("mvRefresh").disabled=true;const tok=mv.tok;
+  try{const ids=[mv.spot,...mv.rows.flatMap(r=>[r.ce,r.pe])].filter(Boolean);const now=Date.now(),q={};
+    for(let i=0;i<ids.length;i+=500)Object.assign(q,(await kite("market",{mode:"quote",instruments:ids.slice(i,i+500)})).data||{});
+    if(tok!==mv.tok)return;Object.assign(mv.q,q);
+    for(const id of ids){const x=q[id];if(!x)continue;const h=mv.hist[id]||(mv.hist[id]=[]);h.push({t:now,p:+x.last_price});while(h.length&&now-h[0].t>12*6e4)h.shift()}
+    mvRender();if(first)mvToAtm()}
+  catch(err){if(tok===mv.tok)$("mvSpotNote").textContent="Could not refresh premiums: "+err.message}
+  finally{mv.busy=false;$("mvRefresh").disabled=false}}
+function mvM5(id){const h=mv.hist[id];if(!h||h.length<2)return null;const now=h[h.length-1];const back=h.find(x=>now.t-x.t<=5*6e4)||h[0];if(now.t-back.t<50e3||!back.p)return null;return (now.p-back.p)/back.p*100}
+function mvInfo(id){const x=id&&mv.q[id];if(!x)return null;const lp=+x.last_price,pc=x.ohlc?+x.ohlc.close:0;return {id,lp,day:pc>0?(lp-pc)/pc*100:null,m5:mvM5(id),vol:+x.volume||0,oi:+x.oi||0}}
+function mvLabel(id){const r=mv.rows.find(r=>r.ce===id||r.pe===id);return r?mv.u+" "+r.k+" "+(r.ce===id?"CE":"PE"):id}
+function mvRender(){const sp=mv.q[mv.spot];const spot=sp?+sp.last_price:null,spc=sp&&sp.ohlc?+sp.ohlc.close:0;const today=ymd(ist());
+  $("mvSpot").textContent=spot?mv.u+" "+spot.toLocaleString("en-IN",{maximumFractionDigits:2}):"–";
+  if(mv.rows.length)$("mvSpotNote").textContent=(spot&&spc?mvPct((spot-spc)/spc*100)+" today · ":"")+"expiry "+mv.exp+(mv.exp===today?" (expires today: premiums can go to zero in minutes)":"")+" · "+mv.rows.length+" strikes · at "+hm(ist())+" IST"+(marketOpen()?"":" (market closed: last traded prices)");
+  const atm=spot&&mv.rows.length?mv.rows.reduce((a,r)=>Math.abs(r.k-spot)<Math.abs(a.k-spot)?r:a).k:null;
+  $("mvChain").innerHTML=mv.rows.length?mv.rows.map(r=>{const c=mvInfo(r.ce)||{},p=mvInfo(r.pe)||{};const ci=spot&&r.k<spot?" itm":"",pi=spot&&r.k>spot?" itm":"";
+    return `<tr class="${r.k===atm?"atm":""}"><td class="n${ci}">${mvNum(c.oi)}</td><td class="n${ci}">${mvNum(c.vol)}</td><td class="n${ci} ${mvCls(c.day)}">${mvPct(c.day)}</td><td class="n${ci}"><b>${c.lp==null?"–":c.lp.toFixed(2)}</b></td><td class="k">${mvNum(r.k)}</td><td class="n${pi}"><b>${p.lp==null?"–":p.lp.toFixed(2)}</b></td><td class="n${pi} ${mvCls(p.day)}">${mvPct(p.day)}</td><td class="n${pi}">${mvNum(p.vol)}</td><td class="n${pi}">${mvNum(p.oi)}</td></tr>`}).join(""):'<tr><td colspan="9" class="small">No chain loaded.</td></tr>';
+  const split=Number($("mvSplit").value)||50,by=$("mvRank").value;
+  const all=mv.rows.flatMap(r=>[r.ce,r.pe]).map(mvInfo).filter(x=>x&&x.lp>=0.5&&x.vol>0);
+  const vols=all.map(x=>x.vol).sort((a,b)=>a-b),minVol=vols.length?vols[Math.floor(vols.length*.25)]:0;
+  const key=x=>by==="m5"?x.m5:x.day;
+  const top10=list=>list.filter(x=>x.vol>=minVol&&key(x)!=null&&key(x)>0).sort((a,b)=>key(b)-key(a)).slice(0,10);
+  const sm=top10(all.filter(x=>x.lp<split)),hi=top10(all.filter(x=>x.lp>=split));const mx=Math.max(1e-9,...[...sm,...hi].map(key));
+  const rows=l=>l.length?l.map(x=>`<tr><td><b>${esc(mvLabel(x.id))}</b><div class="mvbar" style="width:${Math.max(4,key(x)/mx*100).toFixed(0)}%"></div></td><td class="n">${inr(x.lp)}<div class="small">1 lot ${inr(x.lp*(mv.lot[x.id]||1),0)}</div></td><td class="n ${mvCls(x.m5)}">${mvPct(x.m5)}</td><td class="n ${mvCls(x.day)}">${mvPct(x.day)}</td><td class="n">${mvNum(x.vol)}</td></tr>`).join(""):`<tr><td colspan="5" class="small">${!mv.rows.length?"Load a chain first.":by==="m5"&&!all.some(x=>x.m5!=null)?(marketOpen()?"Collecting prices: the 5-minute rise appears after a minute or two. Or rank by the rise since yesterday's close.":"The market is closed, so nothing is moving: rank by the rise since yesterday's close."):"None rising right now."}</td></tr>`;
+  $("mvSmall").innerHTML=rows(sm);$("mvHigh").innerHTML=rows(hi);
+  $("mvSmallH").textContent="Small premiums (under ₹"+split+") rising fastest";$("mvHighH").textContent="High premiums (₹"+split+" and up) rising fastest"}
+mvUnders();mvRender();
+setInterval(()=>{if($("mvAuto").checked&&marketOpen())mvRefresh()},30000);
 
 // ---- start
 $("n50").innerHTML=N50.map(s=>`<option value="${esc(s)}">`).join("");
-$("day").value=lastSession();
-const L=lsGet();if(L.rules)rules={...DEF,...L.rules};trades=L.trades||[];
-fillRules();renderWL();renderJR();tickClock();setInterval(tickClock,15000);
+const L0=lsGet();if(L0.rules)rules={...DEF,...L0.rules};trades=L0.trades||[];halt=L0.halt||"";
+fillRules();$("day").value=lastSession();setKind("stock");renderWL();tickClock();evaluate();setInterval(tickClock,15000);setInterval(refreshLive,20000);
+alertsOn=!!L0.alertsOn;if(alertsOn){$("alertBtn").textContent="Alerts on";$("alertBtn").classList.add("on")}
 
 (async()=>{
+  setupDesktop();
+  try{sample=window.claude?await window.claude.use("sample"):null}catch(e){sample=null}
+  if(!sample){["aiBrief","aiReview","aiCoach","aiSend"].forEach(i=>$(i).disabled=true);$("aiNote").textContent="The AI desk works when this page is open on claude.ai or in the Claude app."}else evaluate();
+  try{dl=window.claude?await window.claude.use("downloads"):null}catch(e){dl=null}
   try{mcp=window.claude?await window.claude.use("mcp"):null}catch(e){mcp=null}
-  if(mcp){loadCash();refreshWL();setInterval(()=>{if(marketOpen())refreshWL()},60000)}else{$("kite").textContent="Zerodha: open on claude.ai to connect";$("wlNote").textContent="Live prices need the Zerodha connector: open this page on claude.ai."}
+  if(mcp){loadCash();refreshWL();syncZerodha(true);mvLoad();if(kind!=="stock")loadChain(kind);setInterval(()=>{if(marketOpen())refreshWL()},60000)}else{$("kite").textContent="Zerodha: open on claude.ai to connect";$("wlNote").textContent="Live prices need the Zerodha connector: open this page on claude.ai."}
   try{db=window.claude?await window.claude.use("db"):null;const user=window.claude?await window.claude.use("user"):null;uid=user?await user.id():null}catch(e){db=null}
   if(db&&uid){try{const r=await db.doc("data/users/"+uid+"/rules").get();if(r.exists){rules={...DEF,...r.data()};lsSet({rules})}fillRules();
       const q=await db.collection("data/users/"+uid+"/lists/trades").get();if(!q.metadata||!q.metadata.fromCache||q.docs.length){const m=new Map(trades.map(t=>[t.id,t]));q.docs.forEach(d=>m.set(d.data().id,{...d.data()}));trades=[...m.values()]}
-      renderJR();evaluate()}catch(e){}}
+      evaluate()}catch(e){}}
 })();
 }
 </script>
