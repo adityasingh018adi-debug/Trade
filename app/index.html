@@ -7,17 +7,18 @@
 <meta name="claude:search" content="A day-trading desk for India's NSE and BSE, connected to a Zerodha Kite account. It finds intraday setups (opening-range breakout and retest, VWAP reclaim, previous-day high or low break) for stocks and for Nifty, Bank Nifty and Sensex options, shows a live option chain with premiums, Greeks, implied volatility and open interest, lists every strike's premium for Nifty, Bank Nifty, Fin Nifty, Midcap Nifty, Sensex or an F&O stock and ranks the small and high premiums rising fastest, sizes each trade to a maximum loss after charges, checks it against personal risk rules and sends it to Zerodha for approval. Each signal gets a 0 to 100 quality score from its backtest, trend, volume, VWAP, range size, time, India VIX and option spread, and weak signals can be blocked. It has a kill switch, live positions and P&L from Zerodha, stop-loss checks, trailing stops, a backtest, alerts, a multi-symbol watch, a trade journal with notes, stats and an equity curve, and a metro-style step line across the top. An AI desk powered by Claude gives a market brief, reviews the current trade, coaches from the journal, drafts trade notes and answers questions about what is on screen, in English, Hindi or Hinglish.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0c0f14,#eef1f6);--mute:light-dark(#5a6270,#9ba3b1);
---card:light-dark(#ffffff,#151a21);--soft:light-dark(#f4f5f7,#1b2129);--line:light-dark(#e2e5ea,#272e38);
---blue:#0a5cff;--blue2:light-dark(#0a5cff,#6f9dff);--red:#e6261f;--amber:#ffb400;--green:#00a05a;
+--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f4f9);--mute:light-dark(#4a6a76,#94b8c4);
+--card:light-dark(#ffffff,#0b2f3d);--soft:light-dark(#eef8fb,#103b4b);--line:light-dark(#cde4eb,#1c4b5c);
+--blue:#ff2e7e;--blue2:light-dark(#d4105e,#ff6fa3);--disp:"Space Grotesk",Inter,system-ui,sans-serif;--red:#e6261f;--amber:#ffb400;--green:#00a05a;
 --up:light-dark(#00874c,#2fd08a);--down:light-dark(#d1221b,#ff6b63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-weight:800;line-height:1.05;margin:0;letter-spacing:-.01em}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.05;margin:0;letter-spacing:-.02em}
+.fig b,.big,.verdict,.stats b,.btstats b,.qual .sc,.mvspot{font-family:var(--disp);font-weight:700!important}
 h2{font-size:22px}h3{font-size:18px}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}a{color:var(--blue2)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
@@ -34,7 +35,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .up{color:var(--up)}.down{color:var(--down)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2vw,22px)}
+.panel{background:var(--card);border:0;border-radius:20px;padding:clamp(16px,2.2vw,26px);box-shadow:0 1px 2px rgba(6,34,46,.06),0 10px 30px -12px rgba(6,34,46,.18)}
 .head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft)}
 .tag.b{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue2)}
@@ -53,7 +54,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <body>
 
 <style>
-header{border-bottom:1px solid var(--line)}
+header{--bg:light-dark(#06222e,#021219);--ink:#e4f4f9;--mute:#94b8c4;--line:rgba(228,244,249,.2);--card:#0b2f3d;background:var(--bg);color:var(--ink);border-bottom:4px solid #ff2e7e}
+header button.ghost,header button.chip{color:var(--ink)}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:20px 6px}
 header h1{font-size:clamp(30px,4.4vw,46px);display:flex;align-items:center;gap:12px}
 .logo{width:.9em;height:.9em;flex:none}
@@ -240,11 +242,11 @@ pre{font-size:13px;background:var(--soft);padding:10px;border-radius:8px}
 .pmchain th{position:sticky;top:0;background:var(--card);z-index:1}
 .pmchain td,.pmchain th{padding:6px 8px;white-space:nowrap}
 .pmchain td.k{text-align:center;font-weight:800;background:var(--soft)}
-.pmchain td.itm{background:color-mix(in srgb,var(--amber) 10%,transparent)}
+.pmchain td.itm{background:light-dark(#fff6dc,#0f3645)}
 .pmchain tr.atm td{background:color-mix(in srgb,var(--blue) 16%,transparent)}
 </style>
 <section class="panel" id="movers">
-  <div class="head"><div><h2 style="margin-bottom:8px">Premium movers</h2><div id="mvU" role="group" aria-label="Underlying"></div></div><div><div class="mvspot" id="mvSpot">–</div><div class="small" id="mvSpotNote" style="text-align:right">Needs this page open on claude.ai with Zerodha connected.</div></div></div>
+  <div class="head"><div><h2 style="margin-bottom:8px">Premium movers</h2><div id="mvU" role="group" aria-label="Underlying"></div></div><div style="margin-left:auto"><div class="mvspot" id="mvSpot">–</div><div class="small" id="mvSpotNote" style="text-align:right">Needs this page open on claude.ai with Zerodha connected.</div></div></div>
   <form class="row" id="mvForm">
     <label>Other underlying (F&amp;O stock)<input id="mvOther" placeholder="RELIANCE" autocomplete="off" style="width:9em;text-transform:uppercase"></label>
     <button class="ghost">Load</button>
